@@ -2,14 +2,14 @@
 
 setupPlayerCountOptions();
 
-// Quem chega por um link de convite vai direto para a tela de nome.
-if (state.roomId) showScreen("screenName");
+if (state.roomId) openInviteLink();
 
 $("btnCreateRoom").onclick = onCreateRoom;
 $("btnEnterGame").onclick = onEnterGame;
 
 $("btnPlayLeft").onclick = () => executeMove("left");
 $("btnPlayRight").onclick = () => executeMove("right");
+$("btnDraw").onclick = drawFromPile;
 $("btnPassTurn").onclick = async () => {
   const playerName = state.roomData.players[state.mySlot].name;
   await passTurnInDb(`${playerName} passou a vez.`);

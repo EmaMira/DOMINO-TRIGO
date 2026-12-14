@@ -11,16 +11,28 @@ async function enterRoom(playerName) {
   return joinExistingRoom(existing, playerName);
 }
 
+/* Embaralhamento de Fisher-Yates: toda ordem tem a mesma chance. */
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 async function createNewRoom(playerName) {
   const doubleIdx = FULL_DECK.findIndex(t => t.leftKey === t.rightKey);
   const startIdx = doubleIdx !== -1 ? doubleIdx : 0;
   const startTile = FULL_DECK[startIdx];
-  const rest = FULL_DECK.filter((_, idx) => idx !== startIdx);
-  const shuffled = rest.sort(() => Math.random() - 0.5);
+  const shuffled = shuffle(FULL_DECK.filter((_, idx) => idx !== startIdx));
 
   const isSolo = state.maxPlayers === 1;
   const totalSeats = isSolo ? 2 : state.maxPlayers;
   const perPlayer = Math.floor(shuffled.length / totalSeats);
+
+  // As peças que sobram da divisão vão para o monte de compra.
+  const pile = shuffled.slice(perPlayer * totalSeats);
 
   const players = [];
   for (let i = 0; i < totalSeats; i++) {
@@ -39,6 +51,7 @@ async function createNewRoom(playerName) {
     maxPlayers: totalSeats,
     isSolo,
     board: [startTile],
+    pile,
     players,
     turn: 0,
     ...freshTurn(),
@@ -76,7 +89,7 @@ function listenRoom() {
     render();
 
     if (room.isSolo && room.turn === BOT_SLOT && !room.winner) {
-      setTimeout(playBotTurn, BOT_DELAY_MS);
+      scheduleBotTurn();
     }
   });
 }

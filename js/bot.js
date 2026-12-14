@@ -1,14 +1,40 @@
-/* Bot do modo de 1 jogador. Ocupa a posição 1 e joga a primeira peça
-   que encaixar, tentando primeiro a direita e depois a esquerda. */
+/* Bot do modo de 1 jogador. Ocupa a posição 1: compra do monte até ter
+   uma peça que encaixe e joga a primeira que servir, tentando primeiro
+   a direita e depois a esquerda. */
 
 const BOT_SLOT = 1;
 const BOT_DELAY_MS = 900;
 
+let botTurnScheduled = false;
+
+/* Agenda a jogada do bot uma única vez, mesmo que a sala mude várias vezes. */
+function scheduleBotTurn() {
+  if (botTurnScheduled) return;
+  botTurnScheduled = true;
+  setTimeout(async () => {
+    try {
+      await playBotTurn();
+    } finally {
+      botTurnScheduled = false;
+    }
+  }, BOT_DELAY_MS);
+}
+
 async function playBotTurn() {
   const room = state.roomData;
+  if (room.turn !== BOT_SLOT || room.winner) return;
+
   const board = [...room.board];
+  const pile = [...(room.pile || [])];
   const botObj = room.players[BOT_SLOT];
   const botHand = [...(botObj.hand || [])];
+
+  // Compra até ter uma peça que encaixe (ou o monte acabar).
+  let bought = 0;
+  while (!botHand.some(t => canFit(t, board)) && pile.length) {
+    botHand.push(pile.pop());
+    bought++;
+  }
 
   let scored = 0;
   let hit = 0;
@@ -28,15 +54,26 @@ async function playBotTurn() {
 
   const isWin = botHand.length === 0;
   if (isWin) scored += POINTS.win;
+  const newScore = (botObj.score || 0) + scored;
+  const players = playersWith(room.players, BOT_SLOT, { hand: botHand, score: newScore });
 
   await updateRoom({
     board,
+    pile,
     [`players/${BOT_SLOT}/hand`]: botHand,
-    [`players/${BOT_SLOT}/score`]: (botObj.score || 0) + scored,
+    [`players/${BOT_SLOT}/score`]: newScore,
     [`players/${BOT_SLOT}/hits`]: (botObj.hits || 0) + hit,
     turn: 0,
     ...freshTurn(),
-    lastAlert: "",
-    winner: isWin ? botObj.name : null
+    lastAlert: botMessage(botObj.name, bought, hit),
+    winner: isWin ? botObj.name : null,
+    ...(isWin ? {} : endIfBlocked(board, players, pile))
   });
+}
+
+function botMessage(name, bought, hit) {
+  const parts = [];
+  if (bought) parts.push(`comprou ${bought} peça${bought > 1 ? "s" : ""}`);
+  if (!hit) parts.push("passou a vez");
+  return parts.length ? `🤖 ${name} ${parts.join(" e ")}.` : "";
 }

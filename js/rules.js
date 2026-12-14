@@ -24,6 +24,33 @@ function fitTile(tile, side, board) {
   return null;
 }
 
+function canFit(tile, board) {
+  return fitTile(tile, "left", board) !== null || fitTile(tile, "right", board) !== null;
+}
+
+/* Cópia da lista de jogadores com mudanças em um deles. */
+function playersWith(players, slot, changes) {
+  return players.map((p, idx) => (idx === slot ? { ...p, ...changes } : p));
+}
+
+/* Mesa travada: o monte acabou e ninguém tem peça que encaixe. */
+function isBlocked(board, players, pile) {
+  if ((pile || []).length > 0) return false;
+  return !players.some(p => p.joined && (p.hand || []).some(tile => canFit(tile, board)));
+}
+
+/* Campos que encerram a partida se a mesa travou (ou {} se não travou).
+   Recebe a mesa, os jogadores e o monte já com a jogada aplicada. */
+function endIfBlocked(board, players, pile) {
+  if (!isBlocked(board, players, pile)) return {};
+  const leader = getSortedRanking(players)[0];
+  return {
+    winner: leader.name,
+    blocked: true,
+    lastAlert: `🔒 Mesa travada! Ninguém tem peça que encaixe. Vence quem tem mais pontos.`
+  };
+}
+
 function nextTurnOf(room) {
   return (room.turn + 1) % room.maxPlayers;
 }

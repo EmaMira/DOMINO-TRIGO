@@ -54,6 +54,7 @@
           <div class="hud-group">
             <div class="hud-pill" id="hudPlayers">Jogadores: 0/2</div>
             <div class="hud-pill" id="hudRoom">Sala: ----</div>
+            <div class="hud-pill" id="hudPile">Monte: 0</div>
           </div>
 
           <div class="hud-pill turn" id="hudTurn">Aguardando jogadores...</div>
@@ -96,7 +97,8 @@
       <div class="action-controls">
         <button type="button" id="btnPlayLeft" class="btn-small" disabled>Encaixar na Esquerda</button>
         <button type="button" id="btnPlayRight" class="btn-small" disabled>Encaixar na Direita</button>
-        <button type="button" id="btnPassTurn" class="btn-small btn-pass" disabled>Passar Vez</button>
+        <button type="button" id="btnDraw" class="btn-small" disabled>Comprar Peça</button>
+        <button type="button" id="btnPassTurn" class="btn-small btn-pass hidden" disabled>Passar Vez</button>
       </div>
       <div class="hand-row" id="handRow"></div>
     </section>
@@ -141,7 +143,9 @@
   <script src="js/config.js"></script>
   <script src="js/deck.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/local.js"></script>
   <script src="js/firebase.js"></script>
+  <script src="js/backend.js"></script>
   <script src="js/rules.js"></script>
   <script src="js/ranking.js"></script>
   <script src="js/board.js"></script>

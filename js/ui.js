@@ -2,23 +2,24 @@
    mesa, mão, botões e tela de vitória. */
 
 function render() {
-  const { board = [], players = [], turn, maxPlayers, winner, chancesLeft = MAX_CHANCES, lastAlert = "" } = state.roomData;
+  const { board = [], pile = [], players = [], turn, maxPlayers, winner, blocked, chancesLeft = MAX_CHANCES, lastAlert = "" } = state.roomData;
   const joinedCount = players.filter(p => p.joined).length;
   const isMyTurn = turn === state.mySlot && joinedCount === maxPlayers && !winner;
   const ranked = getSortedRanking(players);
 
-  renderHud(players, turn, maxPlayers, joinedCount, isMyTurn, chancesLeft);
+  renderHud(players, turn, maxPlayers, joinedCount, isMyTurn, chancesLeft, pile.length);
   renderLiveRanking(ranked);
   renderToast(lastAlert);
   renderSnakeBoard(board);
   renderHand(players[state.mySlot]?.hand || [], isMyTurn);
-  renderControls(isMyTurn);
-  if (winner) renderWinner(winner, ranked);
+  renderControls(isMyTurn, pile.length);
+  if (winner) renderWinner(winner, ranked, blocked);
 }
 
-function renderHud(players, turn, maxPlayers, joinedCount, isMyTurn, chancesLeft) {
+function renderHud(players, turn, maxPlayers, joinedCount, isMyTurn, chancesLeft, pileSize) {
   $("hudPlayers").innerText = `Jogadores: ${joinedCount}/${maxPlayers}`;
   $("hudRoom").innerText = `Sala: ${state.roomId}`;
+  $("hudPile").innerText = `Monte: ${pileSize}`;
   $("hudTurn").innerText = joinedCount < maxPlayers
     ? `Aguardando jogadores (${joinedCount}/${maxPlayers})...`
     : (isMyTurn ? `🟢 Sua vez, ${players[state.mySlot].name}!` : `⏳ Vez de ${players[turn].name}`);
@@ -60,15 +61,24 @@ function renderHand(hand, isMyTurn) {
   });
 }
 
-function renderControls(isMyTurn) {
+/* Enquanto houver peças no monte, o jogador compra; quando acabar, pode passar a vez. */
+function renderControls(isMyTurn, pileSize) {
   const canPlay = isMyTurn && state.selectedTileIdx !== null;
   $("btnPlayLeft").disabled = !canPlay;
   $("btnPlayRight").disabled = !canPlay;
+
+  const pileHasTiles = pileSize > 0;
+  $("btnDraw").classList.toggle("hidden", !pileHasTiles);
+  $("btnDraw").disabled = !isMyTurn;
+  $("btnDraw").innerText = `Comprar Peça (${pileSize})`;
+  $("btnPassTurn").classList.toggle("hidden", pileHasTiles);
   $("btnPassTurn").disabled = !isMyTurn;
 }
 
-function renderWinner(winner, ranked) {
-  $("winnerText").innerText = `🏆 ${winner.toUpperCase()} GANHOU!!!!`;
+function renderWinner(winner, ranked, blocked) {
+  $("winnerText").innerText = blocked
+    ? `🔒 MESA TRAVADA! ${winner.toUpperCase()} GANHOU POR PONTOS`
+    : `🏆 ${winner.toUpperCase()} GANHOU!!!!`;
   const tbody = $("rankingBody");
   tbody.innerHTML = "";
 

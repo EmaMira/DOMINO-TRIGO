@@ -1,9 +1,10 @@
-/* Jogada do jogador: encaixar a peça selecionada em um dos lados. */
+/* Ações do jogador na sua vez: encaixar a peça selecionada ou comprar do monte. */
 
 async function executeMove(side) {
   const room = state.roomData;
+  const slot = state.mySlot;
   const board = [...room.board];
-  const playerObj = room.players[state.mySlot];
+  const playerObj = room.players[slot];
   const myHand = [...(playerObj.hand || [])];
   const tile = myHand[state.selectedTileIdx];
   if (!tile) return;
@@ -22,16 +23,19 @@ async function executeMove(side) {
 
   const isWin = myHand.length === 0;
   const earnedPoints = POINTS.hit + remainingSeconds(room) + (isWin ? POINTS.win : 0);
+  const newScore = (playerObj.score || 0) + earnedPoints;
+  const players = playersWith(room.players, slot, { hand: myHand, score: newScore });
 
   await updateRoom({
     board,
-    [`players/${state.mySlot}/hand`]: myHand,
-    [`players/${state.mySlot}/score`]: (playerObj.score || 0) + earnedPoints,
-    [`players/${state.mySlot}/hits`]: (playerObj.hits || 0) + 1,
+    [`players/${slot}/hand`]: myHand,
+    [`players/${slot}/score`]: newScore,
+    [`players/${slot}/hits`]: (playerObj.hits || 0) + 1,
     turn: nextTurnOf(room),
     ...freshTurn(),
     lastAlert: "",
-    winner: isWin ? playerObj.name : null
+    winner: isWin ? playerObj.name : null,
+    ...(isWin ? {} : endIfBlocked(board, players, room.pile))
   });
 }
 
@@ -60,4 +64,23 @@ async function registerWrongMove(room, playerObj) {
       lastAlert: `⚠️ Encaixe incorreto de ${playerName} (-${POINTS.error} pts)! Restam ${newChances} chance(s).`
     });
   }
+}
+
+/* Compra uma peça do monte. A vez continua: o jogador pode tentar encaixá-la. */
+async function drawFromPile() {
+  const room = state.roomData;
+  const slot = state.mySlot;
+  const pile = [...(room.pile || [])];
+  if (!pile.length) return;
+
+  const playerObj = room.players[slot];
+  const hand = [...(playerObj.hand || []), pile.pop()];
+  const players = playersWith(room.players, slot, { hand });
+
+  await updateRoom({
+    pile,
+    [`players/${slot}/hand`]: hand,
+    lastAlert: `${playerObj.name} comprou uma peça do monte.`,
+    ...endIfBlocked(room.board, players, pile)
+  });
 }
