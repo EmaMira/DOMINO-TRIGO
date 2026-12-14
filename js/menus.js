@@ -96,15 +96,16 @@ async function showMultiplayerOff() {
   }
 }
 
-function setupPlayerCountOptions() {
-  const options = [...document.querySelectorAll("#playerCountList .segment")];
+/* Grupo de opções em que só uma fica marcada; as setas trocam a opção.
+   Retorna a função que marca uma opção. */
+function setupRadioGroup(options, onSelect) {
   const select = option => {
     options.forEach(o => {
       const checked = o === option;
       o.setAttribute("aria-checked", String(checked));
       o.tabIndex = checked ? 0 : -1;
     });
-    state.maxPlayers = Number(option.dataset.count);
+    onSelect(option);
   };
 
   options.forEach(opt => {
@@ -118,7 +119,45 @@ function setupPlayerCountOptions() {
       next.focus();
     };
   });
+  return select;
+}
+
+function setupPlayerCountOptions() {
+  const options = [...document.querySelectorAll("#playerCountList .segment")];
+  const select = setupRadioGroup(options, option => {
+    state.maxPlayers = Number(option.dataset.count);
+  });
   select(options[0]);
+}
+
+/* ---------- Assunto do baralho ----------
+   Vem do link (?modo=angulos), senão da última escolha, senão o completo. */
+
+function initialDeckId() {
+  const fromLink = new URLSearchParams(window.location.search).get("modo");
+  if (isDeckId(fromLink)) return fromLink;
+  const saved = storage.get("assunto");
+  return isDeckId(saved) ? saved : DEFAULT_DECK;
+}
+
+function setupDeckOptions() {
+  const list = $("deckList");
+  const options = Object.entries(DECKS).map(([id, deck]) => {
+    const option = el("button", "deck-option");
+    option.type = "button";
+    option.setAttribute("role", "radio");
+    option.dataset.deck = id;
+    option.append(el("strong", "", deck.name), el("small", "", deck.desc));
+    list.appendChild(option);
+    return option;
+  });
+
+  const select = setupRadioGroup(options, option => {
+    state.deckId = option.dataset.deck;
+    storage.set("assunto", state.deckId);
+  });
+  state.deckId = initialDeckId();
+  select(options.find(o => o.dataset.deck === state.deckId));
 }
 
 function onCreateRoom() {
@@ -178,6 +217,7 @@ function openInviteLink() {
 
 function openNameScreen(title, withInvite = false) {
   $("nameTitle").textContent = title;
+  $("deckPicker").classList.toggle("hidden", !state.isHost);   // quem entra numa sala usa o assunto dela
   $("inviteContainer").classList.toggle("hidden", !withInvite);
   if (withInvite) $("inviteCode").textContent = state.roomId;
   $("playerNameInput").value = storage.get("nome") || "";
@@ -240,6 +280,7 @@ async function onEnterGame(event) {
 
 function fillRules() {
   const rules = [
+    "Escolha o assunto ao começar: Graus e radianos, Valores notáveis, Identidades ou o baralho Completo, que mistura tudo. Quem entra numa sala joga com o assunto que o dono escolheu.",
     "Cada peça tem duas metades. Uma peça encaixa na ponta da mesa quando as metades que se tocam têm o mesmo valor: π/6 rad encaixa em 30°, e sen(30°) encaixa em 1/2.",
     "Na sua vez, arraste uma peça da mão até a ponta Esquerda ou Direita, destacadas na mesa. Também dá para tocar na peça e depois na ponta.",
     "A metade de cima da peça (com a faixa dourada) é a que encosta na ponta. Para trocar, gire a peça: toque de novo nela, use o botão Girar ou a tecla R, que funciona até no meio do arraste.",

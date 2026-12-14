@@ -24,6 +24,9 @@ function renderHud(room, joinedCount, isMyTurn, chancesLeft, pileSize) {
   const { players, turn, maxPlayers } = room;
   $("hudPlayers").textContent = `${joinedCount}/${maxPlayers}`;
   $("hudRoom").textContent = state.roomId;
+  const deck = getDeck(room.deckId);
+  $("hudDeck").textContent = deck.short;
+  $("hudDeckPill").title = `Assunto: ${deck.name}`;
   $("hudPile").textContent = pileSize;
 
   const banner = $("hudTurn");
@@ -106,6 +109,7 @@ function renderHand(hand, isMyTurn) {
     handEl.appendChild(button);
   });
   lastRotatedId = null;
+  fitLabels(handEl);
 
   if (hadFocus && state.selectedTileIdx !== null) {
     handEl.children[state.selectedTileIdx]?.focus({ preventScroll: true });

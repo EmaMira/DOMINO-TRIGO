@@ -146,6 +146,11 @@
         </button>
       </div>
 
+      <div id="deckPicker" class="deck-picker hidden">
+        <p class="picker-label" id="deckLabel">Assunto das peças</p>
+        <div class="deck-options" id="deckList" role="radiogroup" aria-labelledby="deckLabel"></div>
+      </div>
+
       <form id="formName" class="field-group" novalidate>
         <label for="playerNameInput">Seu nome</label>
         <input type="text" id="playerNameInput" class="input" placeholder="Ex.: Ema Miranda" maxlength="20" autocomplete="nickname" />
@@ -177,6 +182,7 @@
       <div class="game-hud">
         <div class="hud-group">
           <span class="hud-pill" title="Sala"><svg class="icon"><use href="#i-hash"/></svg><span id="hudRoom">-----</span></span>
+          <span class="hud-pill" id="hudDeckPill" title="Assunto"><svg class="icon"><use href="#i-book"/></svg><span id="hudDeck">-</span></span>
           <span class="hud-pill" title="Jogadores"><svg class="icon"><use href="#i-users"/></svg><span id="hudPlayers">0/2</span></span>
           <span class="hud-pill" title="Peças no monte"><svg class="icon"><use href="#i-stack"/></svg><span id="hudPile">0</span></span>
         </div>

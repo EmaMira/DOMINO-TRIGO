@@ -3,6 +3,7 @@
 setupDialog();
 setupHomeMenu();
 setupPlayerCountOptions();
+setupDeckOptions();
 setupJoinForm();
 setupKeyboard();
 fillRules();

@@ -182,6 +182,43 @@
 
 .segment[aria-checked="true"] small { color: var(--sky); }
 
+/* Escolha do assunto (tela do nome, só para quem cria a partida) */
+.deck-picker { margin-bottom: 18px; }
+.picker-label { font-weight: 800; color: var(--navy); margin-bottom: 10px; }
+
+.deck-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.deck-option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: #fbfcff;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.deck-option strong { font-size: 1rem; font-weight: 900; }
+.deck-option small { color: var(--muted); font-weight: 700; font-size: 0.8rem; line-height: 1.3; }
+.deck-option:hover { border-color: var(--blue); }
+
+.deck-option[aria-checked="true"] {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--navy-900);
+}
+
+.deck-option[aria-checked="true"] small { color: var(--sky); }
+
 .field-group { display: flex; flex-direction: column; gap: 10px; }
 .field-group label { font-weight: 800; color: var(--navy); }
 .field-group .btn { margin-top: 6px; }

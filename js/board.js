@@ -137,6 +137,7 @@ function renderSnakeBoard(board) {
 
   if (singleRow) centerSingleRow(arena, boxes, arenaWidth, minHeight);
   else arena.style.height = `${Math.max(minHeight, maxBottom)}px`;
+  fitLabels(arena);
 }
 
 /* Enquanto a mesa tem uma fileira só, ela fica no centro do feltro. */
@@ -157,10 +158,33 @@ function centerSingleRow(arena, boxes, arenaWidth, height) {
 
 /* Metade de uma peça. Rótulos compridos ganham letra menor para caber. */
 function tileHalf(text, tag = "div") {
-  const half = el(tag, "half", text);
+  const half = el(tag, "half");
+  // Pontos de quebra depois de "·" e "/", para rótulos como 2·sen(x)·cos(x).
+  // O texto fica num span: dentro do flex da metade, cada pedaço viraria um item separado.
+  const label = el("span", "half-label");
+  text.split(/(?<=[·/])/).forEach((part, i) => {
+    if (i > 0) label.appendChild(document.createElement("wbr"));
+    label.appendChild(document.createTextNode(part));
+  });
+  half.appendChild(label);
   if (text.length >= 12) half.classList.add("xlong");
   else if (text.length >= 9) half.classList.add("long");
   return half;
+}
+
+/* Diminui a letra das metades que ainda não cabem na peça. */
+const MIN_LABEL_PX = 9;
+
+function fitLabels(container) {
+  container.querySelectorAll(".half").forEach(half => {
+    half.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(half).fontSize);
+    const overflows = () => half.scrollWidth > half.clientWidth + 1 || half.scrollHeight > half.clientHeight + 1;
+    while (overflows() && size > MIN_LABEL_PX) {
+      size -= 0.5;
+      half.style.fontSize = `${size}px`;
+    }
+  });
 }
 
 /* Destaca a metade aberta e põe a etiqueta da ponta: acima das peças deitadas;

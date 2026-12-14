@@ -26,10 +26,11 @@ function shuffle(list) {
 }
 
 async function createNewRoom(playerName) {
-  const doubleIdx = FULL_DECK.findIndex(t => t.leftKey === t.rightKey);
+  const deckTiles = getDeck(state.deckId).tiles;
+  const doubleIdx = deckTiles.findIndex(t => t.leftKey === t.rightKey);
   const startIdx = doubleIdx !== -1 ? doubleIdx : 0;
-  const startTile = FULL_DECK[startIdx];
-  const shuffled = shuffle(FULL_DECK.filter((_, idx) => idx !== startIdx));
+  const startTile = deckTiles[startIdx];
+  const shuffled = shuffle(deckTiles.filter((_, idx) => idx !== startIdx));
 
   const isSolo = state.maxPlayers === 1;
   const totalSeats = isSolo ? 2 : state.maxPlayers;
@@ -54,6 +55,7 @@ async function createNewRoom(playerName) {
   await createRoom({
     maxPlayers: totalSeats,
     isSolo,
+    deckId: isDeckId(state.deckId) ? state.deckId : DEFAULT_DECK,
     board: [startTile],
     pile,
     players,
