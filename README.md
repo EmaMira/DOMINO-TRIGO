@@ -2,7 +2,7 @@
 
 Jogo educativo de dominó para treinar trigonometria. Cada peça tem duas metades, e uma peça só encaixa na mesa quando as metades que se tocam têm o mesmo valor: `π/6 rad` encaixa em `30°`, e `sen(30°)` encaixa em `1/2`.
 
-Projeto do curso de Ciência da Computação da UNIFAP, desenvolvido por Ema Miranda. Ainda em fase de teste.
+Projeto do curso de Ciência da Computação da UNIFAP, desenvolvido por Ema Miranda e José Olímpio de Freitas Dias Júnior. Ainda em fase de teste.
 
 ## Como abrir
 
@@ -155,6 +155,6 @@ O projeto não usa nenhuma ferramenta de build. Os scripts são carregados em or
 
 ## Créditos
 
-UNIFAP, curso de Ciência da Computação. Acadêmica: Ema Miranda.
+UNIFAP, curso de Ciência da Computação. Acadêmicos: Ema Miranda e José Olímpio de Freitas Dias Júnior.
 
 Dominó de Trigonometria foi desenvolvido como ferramenta pedagógica. É proibido o uso comercial ou lucrativo sem autorização expressa.
