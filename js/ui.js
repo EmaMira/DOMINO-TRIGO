@@ -1,64 +1,110 @@
 /* Atualiza a tela a partir de state.roomData: placar, ranking, avisos,
-   mesa, mão, botões e tela de vitória. */
+   mesa, mão, botões e resultado. Nomes e textos entram sempre como texto,
+   nunca como HTML. */
 
 function render() {
-  const { board = [], pile = [], players = [], turn, maxPlayers, winner, blocked, chancesLeft = MAX_CHANCES, lastAlert = "" } = state.roomData;
+  const room = state.roomData;
+  const { board = [], pile = [], players = [], turn, maxPlayers, winner, blocked, chancesLeft = MAX_CHANCES } = room;
   const joinedCount = players.filter(p => p.joined).length;
-  const isMyTurn = turn === state.mySlot && joinedCount === maxPlayers && !winner;
+  const waiting = joinedCount < maxPlayers;
+  const isMyTurn = isMyTurnNow();
   const ranked = getSortedRanking(players);
 
-  renderHud(players, turn, maxPlayers, joinedCount, isMyTurn, chancesLeft, pile.length);
-  renderLiveRanking(ranked);
-  renderToast(lastAlert);
+  renderHud(room, joinedCount, isMyTurn, chancesLeft, pile.length);
+  renderLiveRanking(ranked, waiting ? null : turn);
+  renderToast(room.lastAlert || "", room.lastAlertKind || "info");
+  renderWaiting(waiting, joinedCount, maxPlayers);
   renderSnakeBoard(board);
   renderHand(players[state.mySlot]?.hand || [], isMyTurn);
   renderControls(isMyTurn, pile.length);
-  if (winner) renderWinner(winner, ranked, blocked);
+  if (winner) renderWinner(winner, ranked, blocked, room.isSolo);
 }
 
-function renderHud(players, turn, maxPlayers, joinedCount, isMyTurn, chancesLeft, pileSize) {
-  $("hudPlayers").innerText = `Jogadores: ${joinedCount}/${maxPlayers}`;
-  $("hudRoom").innerText = `Sala: ${state.roomId}`;
-  $("hudPile").innerText = `Monte: ${pileSize}`;
-  $("hudTurn").innerText = joinedCount < maxPlayers
-    ? `Aguardando jogadores (${joinedCount}/${maxPlayers})...`
-    : (isMyTurn ? `🟢 Sua vez, ${players[state.mySlot].name}!` : `⏳ Vez de ${players[turn].name}`);
+function renderHud(room, joinedCount, isMyTurn, chancesLeft, pileSize) {
+  const { players, turn, maxPlayers } = room;
+  $("hudPlayers").textContent = `${joinedCount}/${maxPlayers}`;
+  $("hudRoom").textContent = state.roomId;
+  $("hudPile").textContent = pileSize;
 
-  const hearts = "❤️".repeat(chancesLeft) + "🖤".repeat(Math.max(0, MAX_CHANCES - chancesLeft));
-  $("hudChances").innerText = `Chances: ${hearts}`;
+  const banner = $("hudTurn");
+  let text;
+  if (joinedCount < maxPlayers) {
+    banner.className = "turn-banner waiting";
+    text = `Aguardando jogadores (${joinedCount}/${maxPlayers})`;
+  } else if (isMyTurn) {
+    banner.className = "turn-banner mine";
+    text = `Sua vez, ${players[state.mySlot].name}`;
+  } else {
+    banner.className = "turn-banner other";
+    text = `Vez de ${players[turn].name}`;
+  }
+  $("hudTurnText").textContent = text;
+
+  const hearts = $("hudChances");
+  hearts.innerHTML = "";
+  for (let i = 0; i < MAX_CHANCES; i++) {
+    hearts.appendChild(iconEl("heart", i < chancesLeft ? "" : "lost"));
+  }
+  hearts.title = `${chancesLeft} de ${MAX_CHANCES} chances nesta vez`;
 }
 
-function renderLiveRanking(ranked) {
-  const liveBar = $("liveRankingBar");
-  liveBar.innerHTML = "";
+function renderLiveRanking(ranked, turnSlot) {
+  const bar = $("liveRankingBar");
+  bar.innerHTML = "";
   ranked.forEach((p, pos) => {
-    const chip = document.createElement("div");
-    chip.className = "rank-chip" + (pos === 0 ? " leader" : "");
-    chip.innerText = `${medalFor(pos)} ${p.name}: ${p.score} pts (${p.remaining} peças)`;
-    liveBar.appendChild(chip);
+    const chip = el("div", "rank-chip" + (p.slot === turnSlot ? " current" : ""));
+    const meta = el("span", "rank-meta", `${p.score} pts ·`);
+    meta.append(iconEl("domino"), String(p.remaining));
+    meta.title = `${p.remaining} peça(s) na mão`;
+    chip.append(rankBadge(pos), el("span", "rank-name", p.name), meta);
+    bar.appendChild(chip);
   });
 }
 
-function renderToast(message) {
-  const toastEl = $("feedbackToast");
-  toastEl.innerText = message;
-  toastEl.classList.toggle("hidden", !message);
+function renderToast(message, kind) {
+  const toast = $("feedbackToast");
+  toast.classList.toggle("hidden", !message);
+  if (!message) return;
+  toast.className = `toast ${kind}`;
+  $("feedbackIcon").setAttribute("href", `#i-${KIND_ICONS[kind] || "info"}`);
+  $("feedbackText").textContent = message;
+}
+
+function renderWaiting(waiting, joinedCount, maxPlayers) {
+  $("waitingPanel").classList.toggle("hidden", !waiting);
+  if (!waiting) return;
+  $("waitingText").textContent = `Aguardando jogadores (${joinedCount}/${maxPlayers})`;
+  $("waitingCode").textContent = state.roomId;
 }
 
 function renderHand(hand, isMyTurn) {
   const handEl = $("handRow");
+  const hadFocus = handEl.contains(document.activeElement);
   handEl.innerHTML = "";
+
   hand.forEach((tile, idx) => {
-    const div = document.createElement("div");
-    div.className = "tile-hand" + (state.selectedTileIdx === idx ? " selected" : "");
-    div.innerHTML = `<div class="half">${tile.leftLabel}</div><div class="half">${tile.rightLabel}</div>`;
-    div.onclick = () => {
-      if (!isMyTurn) return;
+    const button = el("button", "tile-hand" + (state.selectedTileIdx === idx ? " selected" : ""));
+    button.type = "button";
+    button.disabled = !isMyTurn;
+    button.setAttribute("aria-pressed", String(state.selectedTileIdx === idx));
+    button.setAttribute("aria-label", `Peça ${tile.leftLabel} e ${tile.rightLabel}`);
+    button.append(tileHalf(tile.leftLabel, "span"), tileHalf(tile.rightLabel, "span"));
+    button.onclick = () => {
+      if (!isMyTurnNow()) return;
       state.selectedTileIdx = state.selectedTileIdx === idx ? null : idx;
       render();
+      $("handRow").children[idx]?.focus({ preventScroll: true });
     };
-    handEl.appendChild(div);
+    handEl.appendChild(button);
   });
+
+  if (hadFocus && state.selectedTileIdx !== null) {
+    handEl.children[state.selectedTileIdx]?.focus({ preventScroll: true });
+  }
+
+  $("handHint").textContent = isMyTurn
+    ? "Escolha uma peça (clique ou setas ← →) e encaixe numa ponta"
+    : "Espere a sua vez";
 }
 
 /* Enquanto houver peças no monte, o jogador compra; quando acabar, pode passar a vez. */
@@ -70,31 +116,42 @@ function renderControls(isMyTurn, pileSize) {
   const pileHasTiles = pileSize > 0;
   $("btnDraw").classList.toggle("hidden", !pileHasTiles);
   $("btnDraw").disabled = !isMyTurn;
-  $("btnDraw").innerText = `Comprar Peça (${pileSize})`;
+  $("btnDrawText").textContent = `Comprar peça (${pileSize})`;
   $("btnPassTurn").classList.toggle("hidden", pileHasTiles);
   $("btnPassTurn").disabled = !isMyTurn;
 }
 
-function renderWinner(winner, ranked, blocked) {
-  $("winnerText").innerText = blocked
-    ? `🔒 MESA TRAVADA! ${winner.toUpperCase()} GANHOU POR PONTOS`
-    : `🏆 ${winner.toUpperCase()} GANHOU!!!!`;
+function renderWinner(winner, ranked, blocked, isSolo) {
+  const iWon = state.roomData.players[state.mySlot]?.name === winner;
+
+  $("winnerText").textContent = blocked ? "Mesa travada" : (iWon ? "Você venceu!" : `${winner} venceu!`);
+  $("winnerSub").textContent = blocked
+    ? `Ninguém tinha peça que encaixasse. ${winner} venceu por pontos.`
+    : (iWon ? "Você encaixou todas as suas peças." : `${winner} encaixou todas as peças primeiro.`);
+  $("resultBadge").className = "result-badge" + (blocked ? " blocked" : "");
+  $("resultIcon").setAttribute("href", blocked ? "#i-lock" : "#i-trophy");
+
   const tbody = $("rankingBody");
   tbody.innerHTML = "";
-
   ranked.forEach((p, idx) => {
-    const tr = document.createElement("tr");
-    if (idx === 0) tr.className = "first-place";
-    tr.innerHTML = `
-      <td>${medalFor(idx, true)}</td>
-      <td>${p.name}</td>
-      <td>${p.score} pts</td>
-      <td>${p.hits}</td>
-      <td>${p.errors}</td>
-      <td>${p.remaining}</td>
-    `;
+    const tr = el("tr", idx === 0 ? "first-place" : "");
+    const posCell = el("td");
+    posCell.appendChild(rankBadge(idx));
+    tr.append(
+      posCell,
+      el("td", "", p.name),
+      el("td", "", `${p.score} pts`),
+      el("td", "", String(p.hits)),
+      el("td", "", String(p.errors)),
+      el("td", "", String(p.remaining))
+    );
     tbody.appendChild(tr);
   });
 
-  $("winnerModal").classList.remove("hidden");
+  $("btnPlayAgain").classList.toggle("hidden", !isSolo);
+  const modal = $("winnerModal");
+  if (modal.classList.contains("hidden")) {
+    modal.classList.remove("hidden");
+    (isSolo ? $("btnPlayAgain") : $("btnGoHome")).focus();
+  }
 }

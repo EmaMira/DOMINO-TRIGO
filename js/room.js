@@ -4,6 +4,10 @@
    Retorna false se não foi possível entrar. */
 async function enterRoom(playerName) {
   const existing = await readRoom();
+  if (!existing && !state.isHost) {
+    showDialog({ title: "Sala não encontrada", text: `Não existe sala com o código ${state.roomId}. Confira o código e tente de novo.`, kind: "warn" });
+    return false;
+  }
   if (!existing) {
     await createNewRoom(playerName);
     return true;
@@ -37,7 +41,7 @@ async function createNewRoom(playerName) {
   const players = [];
   for (let i = 0; i < totalSeats; i++) {
     players.push({
-      name: i === 0 ? playerName : (isSolo ? "Computador (Bot)" : ""),
+      name: i === 0 ? playerName : (isSolo ? "Computador" : ""),
       joined: i === 0 || isSolo,
       hand: shuffled.slice(i * perPlayer, (i + 1) * perPlayer),
       score: 0,
@@ -55,7 +59,7 @@ async function createNewRoom(playerName) {
     players,
     turn: 0,
     ...freshTurn(),
-    lastAlert: "",
+    ...NO_NOTICE,
     winner: null
   });
 }
@@ -63,7 +67,7 @@ async function createNewRoom(playerName) {
 async function joinExistingRoom(room, playerName) {
   const freeIndex = room.players.findIndex(p => !p.joined);
   if (freeIndex === -1) {
-    alert("Esta sala já está cheia!");
+    showDialog({ title: "Sala cheia", text: `A sala ${state.roomId} já está com todos os jogadores.`, kind: "warn" });
     return false;
   }
 
@@ -92,4 +96,12 @@ function listenRoom() {
       scheduleBotTurn();
     }
   });
+}
+
+/* Nova partida contra o computador, sem sair da tela. */
+async function restartSolo() {
+  $("winnerModal").classList.add("hidden");
+  state.selectedTileIdx = null;
+  state.maxPlayers = 1;
+  await createNewRoom(state.playerName);
 }

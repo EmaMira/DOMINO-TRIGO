@@ -1,24 +1,35 @@
 /* Ponto de entrada: liga os botões e abre a tela certa. */
 
+setupDialog();
+setupHomeMenu();
 setupPlayerCountOptions();
+setupJoinForm();
+setupKeyboard();
+fillRules();
 
-if (state.roomId) openInviteLink();
-
+$("btnBrand").onclick = onBrandClick;
+$("btnLeave").onclick = confirmLeaveGame;
 $("btnCreateRoom").onclick = onCreateRoom;
-$("btnEnterGame").onclick = onEnterGame;
+$("formName").onsubmit = onEnterGame;
+$("btnCopyLink").onclick = event => copyInviteLink(event.currentTarget);
+$("btnCopyLinkWaiting").onclick = event => copyInviteLink(event.currentTarget);
 
 $("btnPlayLeft").onclick = () => executeMove("left");
 $("btnPlayRight").onclick = () => executeMove("right");
 $("btnDraw").onclick = drawFromPile;
-$("btnPassTurn").onclick = async () => {
+$("btnPassTurn").onclick = () => {
   const playerName = state.roomData.players[state.mySlot].name;
-  await passTurnInDb(`${playerName} passou a vez.`);
+  passTurnInDb(`${playerName} passou a vez.`);
 };
 
-$("btnPlayAgain").onclick = () => {
+$("btnPlayAgain").onclick = restartSolo;
+$("btnGoHome").onclick = () => {
   window.location.href = window.location.pathname;
 };
 
 window.addEventListener("resize", () => {
   if (state.roomData && state.roomData.board) renderSnakeBoard(state.roomData.board);
 });
+
+if (state.roomId) openInviteLink();
+else showScreen("screenHome");

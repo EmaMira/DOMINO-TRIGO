@@ -15,6 +15,8 @@ async function executeMove(side) {
     return;
   }
 
+  const message = `${playerObj.name} encaixou ${matchText(placedTile, side, board)}`;
+
   if (side === "left") board.unshift(placedTile);
   else board.push(placedTile);
 
@@ -33,7 +35,7 @@ async function executeMove(side) {
     [`players/${slot}/hits`]: (playerObj.hits || 0) + 1,
     turn: nextTurnOf(room),
     ...freshTurn(),
-    lastAlert: "",
+    ...notice("success", message),
     winner: isWin ? playerObj.name : null,
     ...(isWin ? {} : endIfBlocked(board, players, room.pile))
   });
@@ -55,13 +57,13 @@ async function registerWrongMove(room, playerObj) {
       ...baseUpdates,
       turn: nextTurnOf(room),
       ...freshTurn(),
-      lastAlert: `❌ ${playerName} usou as ${MAX_CHANCES} chances e errou! Vez passada para o próximo jogador.`
+      ...notice("error", `${playerName} errou ${MAX_CHANCES} vezes. A vez passou para o próximo.`)
     });
   } else {
     await updateRoom({
       ...baseUpdates,
       chancesLeft: newChances,
-      lastAlert: `⚠️ Encaixe incorreto de ${playerName} (-${POINTS.error} pts)! Restam ${newChances} chance(s).`
+      ...notice("error", `Encaixe errado de ${playerName}: -${POINTS.error} pontos. ${newChances === 1 ? "Resta 1 chance" : `Restam ${newChances} chances`}.`)
     });
   }
 }
@@ -80,7 +82,7 @@ async function drawFromPile() {
   await updateRoom({
     pile,
     [`players/${slot}/hand`]: hand,
-    lastAlert: `${playerObj.name} comprou uma peça do monte.`,
+    ...notice("info", `${playerObj.name} comprou uma peça do monte.`),
     ...endIfBlocked(room.board, players, pile)
   });
 }

@@ -9,23 +9,27 @@ function startLocalTimerLoop() {
   state.timerInterval = setInterval(tickTimer, TIMER_TICK_MS);
 }
 
+function showTimer(seconds) {
+  $("hudTimer").textContent = `${seconds}s`;
+  $("hudTimerBar").style.width = `${(seconds / TURN_DURATION) * 100}%`;
+  $("hudTimerPill").classList.toggle("warn", seconds <= TIMER_WARN_SECONDS);
+}
+
 async function tickTimer() {
   const room = state.roomData;
   if (!room || room.winner) return;
 
-  const timerEl = $("hudTimer");
   const joinedCount = room.players.filter(p => p.joined).length;
   if (joinedCount < room.maxPlayers) {
-    timerEl.innerText = `⏱️ ${TURN_DURATION}s`;
+    showTimer(TURN_DURATION);
     return;
   }
 
   const remainingSec = remainingSeconds(room);
-  timerEl.innerText = `⏱️ ${remainingSec}s`;
-  timerEl.classList.toggle("timer-warn", remainingSec <= TIMER_WARN_SECONDS);
+  showTimer(remainingSec);
 
   if (remainingSec === 0 && room.turn === state.mySlot) {
     const currentName = room.players[state.mySlot].name;
-    await passTurnInDb(`⏱️ O tempo de ${currentName} esgotou! Vez passada para o próximo.`);
+    await passTurnInDb(`O tempo de ${currentName} acabou. A vez passou para o próximo.`, "warn");
   }
 }

@@ -1,71 +1,218 @@
-/* Telas antes da partida: quantidade de jogadores, nome e convite. */
+/* Menus e navegação entre telas: menu inicial, criar sala, entrar com
+   código, nome, como jogar e partida. */
 
-const MULTIPLAYER_OFF_MESSAGE =
-  "O jogo online ainda não foi configurado (falta preencher o Firebase em js/config.js).\n" +
-  "Por enquanto, escolha \"01 jogador\" para jogar contra o computador.";
+const MENU_SCREENS = ["screenHome", "screenFriends", "screenJoin", "screenName", "screenRules"];
+const ALL_SCREENS = [...MENU_SCREENS, "screenGame"];
 
-function showScreen(id) {
-  ["screenSetup", "screenName", "screenGame"].forEach(screen => {
-    $(screen).classList.toggle("hidden", screen !== id);
+let currentScreen = "screenHome";
+const screenHistory = [];   // telas anteriores (e o botão que levou adiante), para Voltar e Esc
+
+/* ---------- Troca de telas ---------- */
+
+function showScreen(id, focusTarget = null) {
+  currentScreen = id;
+  ALL_SCREENS.forEach(screen => $(screen).classList.toggle("hidden", screen !== id));
+  $("btnLeave").classList.toggle("hidden", id !== "screenGame");
+  if (focusTarget && $(id).contains(focusTarget)) focusTarget.focus({ preventScroll: true });
+  else focusFirstIn(id);
+}
+
+/* Vai para uma tela, lembrando a atual (e o botão em foco) para poder voltar. */
+function goTo(id) {
+  if (id !== currentScreen) screenHistory.push({ screen: currentScreen, focus: document.activeElement });
+  showScreen(id);
+}
+
+function goBack() {
+  if (currentScreen === "screenName" && !state.isHost && state.roomId) clearRoomFromUrl();
+  const previous = screenHistory.pop() || { screen: "screenHome", focus: null };
+  showScreen(previous.screen, previous.focus);
+}
+
+function goHome() {
+  screenHistory.length = 0;
+  clearRoomFromUrl();
+  showScreen("screenHome");
+}
+
+function focusFirstIn(screenId) {
+  const screen = $(screenId);
+  const target = screen.querySelector("input:not([type=hidden]), .menu-item, .segment[aria-checked=true], .btn-primary");
+  if (target) target.focus({ preventScroll: true });
+}
+
+function clearRoomFromUrl() {
+  if (window.location.search) window.history.replaceState({}, "", window.location.pathname);
+}
+
+/* ---------- Menu inicial ---------- */
+
+function setupHomeMenu() {
+  const actions = {
+    solo: chooseSolo,
+    friends: () => goTo("screenFriends"),
+    join: () => goTo("screenJoin"),
+    rules: () => goTo("screenRules")
+  };
+  document.querySelectorAll("#screenHome .menu-item").forEach(item => {
+    item.onclick = () => actions[item.dataset.action]();
   });
-  $("playerDock").classList.toggle("hidden", id !== "screenGame");
+  document.querySelectorAll("[data-back]").forEach(button => {
+    button.onclick = goBack;
+  });
+}
+
+function chooseSolo() {
+  useBackend(localBackend);
+  state.maxPlayers = 1;
+  state.isHost = true;
+  state.roomId = "Solo";
+  openNameScreen("Jogar contra o computador");
+}
+
+/* ---------- Criar sala com amigos ---------- */
+
+const MULTIPLAYER_OFF = {
+  title: "Jogo online indisponível",
+  text: "O jogo online ainda não foi configurado (falta preencher o Firebase em js/config.js).\n" +
+        "Enquanto isso, dá para jogar contra o computador.",
+  kind: "warn"
+};
+
+/* Avisa que o jogo online está desligado e oferece o jogo contra o computador. */
+async function showMultiplayerOff() {
+  const choice = await showDialog({
+    ...MULTIPLAYER_OFF,
+    actions: [
+      { label: "Fechar", value: null },
+      { label: "Jogar contra o computador", value: "solo", primary: true }
+    ]
+  });
+  if (choice === "solo") {
+    screenHistory.length = 0;
+    clearRoomFromUrl();
+    showScreen("screenHome");
+    chooseSolo();
+  }
 }
 
 function setupPlayerCountOptions() {
-  const options = document.querySelectorAll(".player-option");
+  const options = [...document.querySelectorAll("#playerCountList .segment")];
+  const select = option => {
+    options.forEach(o => {
+      const checked = o === option;
+      o.setAttribute("aria-checked", String(checked));
+      o.tabIndex = checked ? 0 : -1;
+    });
+    state.maxPlayers = Number(option.dataset.count);
+  };
+
   options.forEach(opt => {
-    opt.onclick = () => {
-      options.forEach(o => o.classList.remove("active"));
-      opt.classList.add("active");
-      state.maxPlayers = Number(opt.dataset.count);
+    opt.onclick = () => select(opt);
+    opt.onkeydown = event => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = options[(options.indexOf(opt) + step + options.length) % options.length];
+      select(next);
+      next.focus();
     };
   });
+  select(options[0]);
 }
 
 function onCreateRoom() {
-  // Solo: tudo no navegador, sem internet e sem código de sala na URL.
-  if (state.maxPlayers === 1) {
-    useBackend(localBackend);
-    state.roomId = "Solo";
-    showScreen("screenName");
-    return;
-  }
-
   if (!isFirebaseConfigured()) {
-    alert(MULTIPLAYER_OFF_MESSAGE);
+    showMultiplayerOff();
     return;
   }
 
   useBackend(firebaseBackend);
+  state.maxPlayers = Number(document.querySelector("#playerCountList [aria-checked=true]").dataset.count);
+  state.isHost = true;
   state.roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
   window.history.replaceState({}, "", `?sala=${state.roomId}`);
-  showScreen("screenName");
-  showInvite();
+  openNameScreen("Sua sala está pronta", true);
+}
+
+/* ---------- Entrar com código ---------- */
+
+function setupJoinForm() {
+  const input = $("roomCodeInput");
+  input.oninput = () => {
+    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    input.classList.remove("invalid");
+    $("roomCodeError").classList.add("hidden");
+  };
+
+  $("formJoin").onsubmit = event => {
+    event.preventDefault();
+    const code = input.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(code)) {
+      input.classList.add("invalid");
+      $("roomCodeError").classList.remove("hidden");
+      input.focus();
+      return;
+    }
+    if (!isFirebaseConfigured()) {
+      showMultiplayerOff();
+      return;
+    }
+    useBackend(firebaseBackend);
+    state.isHost = false;
+    state.roomId = code;
+    window.history.replaceState({}, "", `?sala=${code}`);
+    openNameScreen(`Entrar na sala ${code}`);
+  };
 }
 
 /* Quem chega por um link de convite vai direto para a tela de nome. */
 function openInviteLink() {
   useBackend(firebaseBackend);
-  showScreen("screenName");
+  state.isHost = false;
+  state.roomId = state.roomId.toUpperCase();
+  openNameScreen(`Entrar na sala ${state.roomId}`);
 }
 
-function showInvite() {
-  const inviteUrl = window.location.href;
-  $("inviteContainer").classList.remove("hidden");
-  $("inviteText").innerText = `Sala ${state.roomId} (${state.maxPlayers} jogadores)`;
-  $("btnCopyLink").onclick = () => {
-    navigator.clipboard.writeText(inviteUrl);
-    alert("Link de convite copiado! Envie para os outros jogadores.");
-  };
+/* ---------- Nome ---------- */
+
+function openNameScreen(title, withInvite = false) {
+  $("nameTitle").textContent = title;
+  $("inviteContainer").classList.toggle("hidden", !withInvite);
+  if (withInvite) $("inviteCode").textContent = state.roomId;
+  $("playerNameInput").value = storage.get("nome") || "";
+  goTo("screenName");
 }
 
-async function onEnterGame() {
+function inviteUrl() {
+  return `${window.location.origin}${window.location.pathname}?sala=${state.roomId}`;
+}
+
+/* Copia o link de convite e mostra a confirmação no próprio botão. */
+async function copyInviteLink(button) {
+  try {
+    await navigator.clipboard.writeText(inviteUrl());
+    const original = button.innerHTML;
+    button.textContent = "Link copiado";
+    button.prepend(iconEl("check"));
+    setTimeout(() => { button.innerHTML = original; }, 1800);
+  } catch {
+    showDialog({ title: "Copie o link de convite", text: inviteUrl() });
+  }
+}
+
+async function onEnterGame(event) {
+  event?.preventDefault();
+
   if (backend === firebaseBackend && !isFirebaseConfigured()) {
-    alert(MULTIPLAYER_OFF_MESSAGE);
+    showMultiplayerOff();
     return;
   }
 
   const playerName = $("playerNameInput").value.trim() || "Jogador";
+  storage.set("nome", playerName);
+  state.playerName = playerName;
+
   const button = $("btnEnterGame");
   button.disabled = true;
 
@@ -74,12 +221,51 @@ async function onEnterGame() {
     entered = await enterRoom(playerName);
   } catch (error) {
     console.error(error);
-    alert("Não foi possível conectar ao jogo online. Verifique a internet e tente de novo.");
+    showDialog({
+      title: "Sem conexão",
+      text: "Não foi possível conectar ao jogo online. Verifique a internet e tente de novo.",
+      kind: "danger"
+    });
   }
   button.disabled = false;
   if (!entered) return;
 
+  screenHistory.length = 0;
   showScreen("screenGame");
   startLocalTimerLoop();
   listenRoom();
+}
+
+/* ---------- Como jogar ---------- */
+
+function fillRules() {
+  const rules = [
+    "Cada peça tem duas metades. Uma peça encaixa na ponta da mesa quando as metades que se tocam têm o mesmo valor: π/6 rad encaixa em 30°, e sen(30°) encaixa em 1/2.",
+    "Na sua vez, escolha uma peça da mão e encaixe na ponta esquerda ou direita, que ficam destacadas na mesa. A peça gira sozinha, se precisar.",
+    `Encaixe errado custa ${POINTS.error} pontos e uma das ${MAX_CHANCES} chances da vez. Sem chances, a vez passa.`,
+    "Sem peça que encaixe? Compre do monte. Quando o monte acabar, passe a vez.",
+    `Cada vez dura ${TURN_DURATION} segundos. Um acerto vale ${POINTS.hit} pontos, mais os segundos que sobraram.`,
+    `Vence quem ficar sem peças primeiro, com ${POINTS.win} pontos de bônus. Se ninguém conseguir jogar, vence quem tiver mais pontos.`,
+    "Atalhos na partida: setas ← → escolhem a peça, E encaixa na esquerda, D na direita, C compra, P passa a vez e Esc sai."
+  ];
+  const list = $("rulesList");
+  list.innerHTML = "";
+  rules.forEach(text => list.appendChild(el("li", "", text)));
+}
+
+/* ---------- Sair da partida ---------- */
+
+async function confirmLeaveGame() {
+  const leave = await confirmDialog(
+    "Sair da partida?",
+    "A partida atual será encerrada para você.",
+    "Sair",
+    { danger: true }
+  );
+  if (leave) window.location.href = window.location.pathname;
+}
+
+function onBrandClick() {
+  if (currentScreen === "screenGame") confirmLeaveGame();
+  else goHome();
 }

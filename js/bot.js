@@ -38,12 +38,14 @@ async function playBotTurn() {
 
   let scored = 0;
   let hit = 0;
+  let match = "";
 
   for (const side of ["right", "left"]) {
     const idx = botHand.findIndex(t => fitTile(t, side, board));
     if (idx === -1) continue;
 
     const placed = fitTile(botHand[idx], side, board);
+    match = matchText(placed, side, board);
     if (side === "left") board.unshift(placed);
     else board.push(placed);
     botHand.splice(idx, 1);
@@ -65,15 +67,16 @@ async function playBotTurn() {
     [`players/${BOT_SLOT}/hits`]: (botObj.hits || 0) + hit,
     turn: 0,
     ...freshTurn(),
-    lastAlert: botMessage(botObj.name, bought, hit),
+    ...botNotice(botObj.name, bought, match),
     winner: isWin ? botObj.name : null,
     ...(isWin ? {} : endIfBlocked(board, players, pile))
   });
 }
 
-function botMessage(name, bought, hit) {
+/* Aviso do que o bot fez: comprou, encaixou ou passou. */
+function botNotice(name, bought, match) {
   const parts = [];
   if (bought) parts.push(`comprou ${bought} peça${bought > 1 ? "s" : ""}`);
-  if (!hit) parts.push("passou a vez");
-  return parts.length ? `🤖 ${name} ${parts.join(" e ")}.` : "";
+  parts.push(match ? `encaixou ${match}` : "passou a vez");
+  return notice(match ? "success" : "info", `${name} ${parts.join(" e ")}`);
 }

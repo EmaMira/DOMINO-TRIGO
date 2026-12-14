@@ -47,8 +47,29 @@ function endIfBlocked(board, players, pile) {
   return {
     winner: leader.name,
     blocked: true,
-    lastAlert: `🔒 Mesa travada! Ninguém tem peça que encaixe. Vence quem tem mais pontos.`
+    ...notice("warn", "Mesa travada: ninguém tem peça que encaixe.")
   };
+}
+
+/* Aviso mostrado a todos na mesa. kind: info, success, error ou warn. */
+function notice(kind, text) {
+  return { lastAlert: text, lastAlertKind: kind };
+}
+
+const NO_NOTICE = notice("info", "");
+
+/* Texto do encaixe: as duas metades que se tocam têm o mesmo valor. */
+function matchText(placedTile, side, board) {
+  const touching = side === "left" ? placedTile.rightLabel : placedTile.leftLabel;
+  const end = side === "left" ? board[0].leftLabel : board[board.length - 1].rightLabel;
+  return `${touching} = ${end}`;
+}
+
+function isMyTurnNow() {
+  const room = state.roomData;
+  if (!room || room.winner) return false;
+  const joined = room.players.filter(p => p.joined).length;
+  return room.turn === state.mySlot && joined === room.maxPlayers;
 }
 
 function nextTurnOf(room) {
@@ -67,11 +88,11 @@ function remainingSeconds(room) {
   return Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000));
 }
 
-async function passTurnInDb(alertMessage = "") {
+async function passTurnInDb(message, kind = "info") {
   state.selectedTileIdx = null;
   await updateRoom({
     turn: nextTurnOf(state.roomData),
     ...freshTurn(),
-    lastAlert: alertMessage
+    ...notice(kind, message)
   });
 }

@@ -1,7 +1,48 @@
 /* Telas pequenas. */
 
-@media (max-width: 768px) {
-  .setup-grid { grid-template-columns: 1fr; gap: 24px; }
-  .board-card { padding: 24px 16px; border-radius: 26px; min-height: 400px; }
+@media (max-width: 860px) {
+  .game-hud { grid-template-columns: 1fr 1fr; }
+  .turn-banner { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .action-controls kbd { display: none; }
+}
+
+@media (max-width: 640px) {
+  body { padding: 10px 10px 10px; }
+  .topbar { margin-bottom: 8px; }
+  .brand-title { font-size: 1.1rem; }
+  .brand-icon { width: 32px; height: 32px; padding: 5px; }
+  .btn-leave { padding: 8px 10px; font-size: 0.85rem; }
+  .label-full { display: none; }
+  .label-short { display: inline; }
+  .menu-card { padding: 20px 18px; border-radius: 22px; }
+  .menu-hero h1 { font-size: 1.2rem; }
+  .menu-hint { display: none; }
+
+  .game-screen { --tile-long: 104px; --tile-short: 50px; --arena-height: 230px; gap: 8px; }
+  .tile-board .half { font-size: 0.78rem; }
+  .table-felt { padding: 6px; border-radius: 20px; }
+  .table-arena { max-height: 48vh; }
+
+  .game-hud { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .turn-banner { order: -1; width: 100%; justify-content: center; padding: 7px 14px; }
+  .hud-group { gap: 6px; }
+  .hud-pill { padding: 4px 9px; font-size: 0.8rem; }
+  .timer { min-width: 64px; }
+  .live-ranking-bar { gap: 6px; }
+  .rank-chip { font-size: 0.78rem; padding-right: 9px; }
+
+  .player-dock { padding: 10px; gap: 8px; }
+  .action-controls { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 6px; }
+  .action-controls .btn { padding: 11px 8px; font-size: 0.88rem; }
+  #btnDraw, #btnPassTurn { grid-column: 1 / -1; }
+  .hand-label small { display: none; }
+  .tile-hand { width: 56px; height: 104px; }
+  .tile-hand .half { font-size: 0.8rem; }
+  .tile-board .half.long, .tile-hand .half.long { font-size: 0.7rem; }
+  .tile-board .half.xlong, .tile-hand .half.xlong { font-size: 0.62rem; }
+
+  .ranking-table th:nth-child(4), .ranking-table td:nth-child(4),
+  .ranking-table th:nth-child(5), .ranking-table td:nth-child(5) { display: none; }
+
   footer { flex-direction: column; text-align: center; }
 }

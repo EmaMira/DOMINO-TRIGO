@@ -19,9 +19,7 @@ function getSortedRanking(players) {
     });
 }
 
-/* Medalha da posição (0 = primeiro lugar). */
-function medalFor(pos, withNumber = false) {
-  const medals = ["🥇", "🥈", "🥉"];
-  if (pos > 2) return `${pos + 1}º`;
-  return withNumber ? `${medals[pos]} ${pos + 1}º` : medals[pos];
+/* Selo da posição (0 = primeiro lugar): ouro, prata e bronze para os três primeiros. */
+function rankBadge(pos) {
+  return el("span", `rank-pos${pos < 3 ? ` p${pos + 1}` : ""}`, `${pos + 1}º`);
 }
