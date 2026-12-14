@@ -9,9 +9,9 @@ async function executeMove(side) {
   const tile = myHand[state.selectedTileIdx];
   if (!tile) return;
 
-  const placedTile = fitTile(tile, side, board);
+  const placedTile = fitOriented(tile, side, board);
   if (!placedTile) {
-    addLesson(wrongMoveLesson(tile, side, board));
+    addLesson(wrongMoveLesson(orientedTile(tile), side, board));
     await registerWrongMove(room, playerObj);
     return;
   }
@@ -25,6 +25,7 @@ async function executeMove(side) {
 
   myHand.splice(state.selectedTileIdx, 1);
   state.selectedTileIdx = null;
+  state.flipped.delete(tileId(tile));
 
   const isWin = myHand.length === 0;
   const earnedPoints = POINTS.hit + remainingSeconds(room) + (isWin ? POINTS.win : 0);

@@ -88,25 +88,44 @@ function explanationsFor(labels) {
   return [...new Set(labels)].map(label => EXPLANATIONS[label]).filter(Boolean);
 }
 
-/* Lição de um encaixe errado: o que a ponta pede, o que a peça tem e por quê. */
+/* Lição de um encaixe errado. A peça vem como o jogador a via:
+   leftLabel é a metade de cima (a que encosta na ponta). */
 function wrongMoveLesson(tile, side, board) {
   const end = boardEnd(board, side);
   const otherSide = side === "left" ? "right" : "left";
-  const fitsOther = fitTile(tile, otherSide, board) !== null;
+  const top = describeLabel(tile.leftLabel, tile.leftKey);
+  const bottom = describeLabel(tile.rightLabel, tile.rightKey);
+  const tips = explanationsFor([end.label, tile.leftLabel, tile.rightLabel]);
 
-  const lines = [
-    `Ponta da ${SIDE_NAME[side]}: ${describeLabel(end.label, end.key)}`,
-    `Sua peça: ${describeLabel(tile.leftLabel, tile.leftKey)}  e  ${describeLabel(tile.rightLabel, tile.rightKey)}`,
-    fitsOther
-      ? `Nenhuma metade vale ${valueText(end.key)} aqui, mas essa peça encaixa na ponta da ${SIDE_NAME[otherSide]}.`
-      : `Nenhuma metade vale ${valueText(end.key)}.`
-  ];
+  // A metade de baixo era a certa: a peça só estava virada.
+  if (tile.rightKey === end.key) {
+    return {
+      type: "error",
+      title: "Peça virada",
+      lines: [
+        `Ponta da ${SIDE_NAME[side]}: ${describeLabel(end.label, end.key)}`,
+        `Em cima estava ${top}, que não encaixa.`,
+        `A metade de baixo, ${bottom}, encaixava. Gire a peça antes de soltar.`
+      ],
+      tips
+    };
+  }
+
+  const fitsOther = fitTile(tile, otherSide, board) !== null;
+  const otherNeedsRotation = fitsOther && tile.leftKey !== boardEnd(board, otherSide).key;
+  const otherHint = !fitsOther
+    ? ""
+    : ` Essa peça encaixa na ponta da ${SIDE_NAME[otherSide]}${otherNeedsRotation ? ", girada" : ""}.`;
 
   return {
     type: "error",
     title: `Não encaixa na ponta da ${SIDE_NAME[side]}`,
-    lines,
-    tips: explanationsFor([end.label, tile.leftLabel, tile.rightLabel])
+    lines: [
+      `Ponta da ${SIDE_NAME[side]}: ${describeLabel(end.label, end.key)}`,
+      `Sua peça: ${top} (em cima)  e  ${bottom} (embaixo)`,
+      `Nenhuma metade vale ${valueText(end.key)}.${otherHint}`
+    ],
+    tips
   };
 }
 
@@ -132,7 +151,7 @@ function missedMoveLesson(hand, board, reason) {
     type: "missed",
     title: reason === "timeout" ? "O tempo acabou, mas havia jogada" : "Você passou a vez, mas havia jogada",
     lines: [
-      `A peça ${move.tile.leftLabel} | ${move.tile.rightLabel} encaixava na ponta da ${SIDE_NAME[move.side]}:`,
+      `A peça ${move.tile.leftLabel} | ${move.tile.rightLabel} encaixava na ponta da ${SIDE_NAME[move.side]}, com ${touching} em cima:`,
       `${touching} = ${end.label} (as duas valem ${valueText(end.key)}).`
     ],
     tips: explanationsFor([touching, end.label])

@@ -14,8 +14,10 @@ $("formName").onsubmit = onEnterGame;
 $("btnCopyLink").onclick = event => copyInviteLink(event.currentTarget);
 $("btnCopyLinkWaiting").onclick = event => copyInviteLink(event.currentTarget);
 
-$("btnPlayLeft").onclick = () => executeMove("left");
-$("btnPlayRight").onclick = () => executeMove("right");
+setupTapToPlace();
+$("btnRotate").onclick = () => {
+  if (state.selectedTileIdx !== null && isMyTurnNow()) rotateTile(state.selectedTileIdx);
+};
 $("btnDraw").onclick = drawFromPile;
 $("btnPassTurn").onclick = () => {
   const playerName = state.roomData.players[state.mySlot].name;

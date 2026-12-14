@@ -24,6 +24,34 @@ function fitTile(tile, side, board) {
   return null;
 }
 
+/* ---------- Giro manual ----------
+   Na mão, a metade de cima é a que encosta na ponta da mesa.
+   O jogador gira a peça para escolher qual metade fica em cima. */
+
+function tileId(tile) {
+  return `${tile.leftLabel}|${tile.rightLabel}`;
+}
+
+/* A peça como o jogador a vê: leftLabel/leftKey é a metade de cima. */
+function orientedTile(tile) {
+  return state.flipped.has(tileId(tile)) ? flipTile(tile) : tile;
+}
+
+function toggleFlip(tile) {
+  const id = tileId(tile);
+  if (state.flipped.has(id)) state.flipped.delete(id);
+  else state.flipped.add(id);
+}
+
+/* Encaixe respeitando o giro: só a metade de cima pode encostar na ponta.
+   Retorna a peça já na posição da mesa, ou null. */
+function fitOriented(tile, side, board) {
+  const shown = orientedTile(tile);
+  const { leftKey, rightKey } = boardEnds(board);
+  if (side === "right") return shown.leftKey === rightKey ? shown : null;
+  return shown.leftKey === leftKey ? flipTile(shown) : null;
+}
+
 function canFit(tile, board) {
   return fitTile(tile, "left", board) !== null || fitTile(tile, "right", board) !== null;
 }

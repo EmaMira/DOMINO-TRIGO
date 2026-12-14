@@ -7,6 +7,7 @@ const state = {
   playerName: "",                                                  // nome usado na partida
   mySlot: null,                                                    // posição deste jogador na sala
   selectedTileIdx: null,                                           // peça selecionada na mão
+  flipped: new Set(),                                              // peças da mão que o jogador girou (por tileId)
   roomData: null,                                                  // última cópia da sala vinda do banco
   timerInterval: null
 };

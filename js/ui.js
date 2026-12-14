@@ -83,35 +83,57 @@ function renderHand(hand, isMyTurn) {
   handEl.innerHTML = "";
 
   hand.forEach((tile, idx) => {
-    const button = el("button", "tile-hand" + (state.selectedTileIdx === idx ? " selected" : ""));
+    const shown = orientedTile(tile);   // metade de cima = a que encosta na ponta
+    const selected = state.selectedTileIdx === idx;
+    const button = el("button", "tile-hand" + (selected ? " selected" : ""));
+    if (lastRotatedId === tileId(tile)) button.classList.add("spin");
     button.type = "button";
     button.disabled = !isMyTurn;
-    button.setAttribute("aria-pressed", String(state.selectedTileIdx === idx));
-    button.setAttribute("aria-label", `Peça ${tile.leftLabel} e ${tile.rightLabel}`);
-    button.append(tileHalf(tile.leftLabel, "span"), tileHalf(tile.rightLabel, "span"));
+    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-label", `Peça com ${shown.leftLabel} em cima e ${shown.rightLabel} embaixo`);
+    button.append(tileHalf(shown.leftLabel, "span"), tileHalf(shown.rightLabel, "span"));
+    attachTileDrag(button, idx);
+    // Primeiro toque escolhe a peça; tocar de novo na peça escolhida gira.
     button.onclick = () => {
-      if (!isMyTurnNow()) return;
-      state.selectedTileIdx = state.selectedTileIdx === idx ? null : idx;
-      render();
+      if (suppressNextClick || !isMyTurnNow()) return;
+      if (state.selectedTileIdx === idx) rotateTile(idx);
+      else {
+        state.selectedTileIdx = idx;
+        render();
+      }
       $("handRow").children[idx]?.focus({ preventScroll: true });
     };
     handEl.appendChild(button);
   });
+  lastRotatedId = null;
 
   if (hadFocus && state.selectedTileIdx !== null) {
     handEl.children[state.selectedTileIdx]?.focus({ preventScroll: true });
   }
 
-  $("handHint").textContent = isMyTurn
-    ? "Escolha uma peça (clique ou setas ← →) e encaixe numa ponta"
-    : "Espere a sua vez";
+  document.body.classList.toggle("has-selection", isMyTurn && state.selectedTileIdx !== null);
+  $("handHint").textContent = !isMyTurn
+    ? "Espere a sua vez"
+    : state.selectedTileIdx === null
+      ? "A metade de cima é a que encaixa. Toque numa peça para escolher ou arraste até uma ponta"
+      : "Toque de novo na peça para girar. Depois toque na ponta ou arraste até ela";
+}
+
+let lastRotatedId = null;   // peça que acabou de girar (para a animação)
+
+/* Gira a peça da mão na posição idx (troca a metade de cima). */
+function rotateTile(idx) {
+  const hand = state.roomData.players[state.mySlot]?.hand || [];
+  const tile = hand[idx];
+  if (!tile) return;
+  toggleFlip(tile);
+  lastRotatedId = tileId(tile);
+  render();
 }
 
 /* Enquanto houver peças no monte, o jogador compra; quando acabar, pode passar a vez. */
 function renderControls(isMyTurn, pileSize) {
-  const canPlay = isMyTurn && state.selectedTileIdx !== null;
-  $("btnPlayLeft").disabled = !canPlay;
-  $("btnPlayRight").disabled = !canPlay;
+  $("btnRotate").disabled = !(isMyTurn && state.selectedTileIdx !== null);
 
   const pileHasTiles = pileSize > 0;
   $("btnDraw").classList.toggle("hidden", !pileHasTiles);

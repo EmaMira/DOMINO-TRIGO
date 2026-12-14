@@ -40,7 +40,7 @@ function handleMenuKey(event) {
 }
 
 function handleGameKey(event) {
-  if (event.target.matches("input, textarea")) return;
+  if (event.target instanceof Element && event.target.matches("input, textarea")) return;
   const key = event.key.toLowerCase();
 
   if (key === "escape") {
@@ -55,7 +55,22 @@ function handleGameKey(event) {
     return;
   }
 
-  const shortcuts = { e: "btnPlayLeft", d: "btnPlayRight", c: "btnDraw", p: "btnPassTurn" };
+  // E e D encaixam a peça selecionada (escolhida com as setas) na esquerda ou na direita.
+  if ((key === "e" || key === "d") && isMyTurnNow() && state.selectedTileIdx !== null) {
+    event.preventDefault();
+    executeMove(key === "e" ? "left" : "right");
+    return;
+  }
+
+  // R gira a peça que está sendo arrastada, ou a selecionada.
+  if (key === "r" && isMyTurnNow()) {
+    event.preventDefault();
+    if (drag && drag.active) rotateDraggedTile();
+    else if (state.selectedTileIdx !== null) rotateTile(state.selectedTileIdx);
+    return;
+  }
+
+  const shortcuts = { c: "btnDraw", p: "btnPassTurn" };
   const button = shortcuts[key] && $(shortcuts[key]);
   if (button && !button.disabled && !button.classList.contains("hidden")) {
     event.preventDefault();

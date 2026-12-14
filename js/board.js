@@ -167,6 +167,7 @@ function tileHalf(text, tag = "div") {
    nas peças em pé, do lado da metade aberta (em cima ou embaixo). */
 function markOpenEnd(arena, half, box, side) {
   half.classList.add("open-end");
+  half.dataset.side = side;   // alvo para soltar a peça (js/drag.js)
 
   const isFirstHalf = half === half.parentElement.firstElementChild;
   const horizontal = box.width > box.height;
@@ -176,6 +177,7 @@ function markOpenEnd(arena, half, box, side) {
     : box.left + box.width / 2;
 
   const tag = el("span", "end-tag");
+  tag.dataset.side = side;
   tag.append(iconEl(side === "left" ? "left" : "right"), side === "left" ? "Esquerda" : "Direita");
   tag.style.left = `${centerX}px`;
   tag.style.top = below ? `${box.top + box.height + 6}px` : `${box.top - 24}px`;

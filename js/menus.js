@@ -241,13 +241,14 @@ async function onEnterGame(event) {
 function fillRules() {
   const rules = [
     "Cada peça tem duas metades. Uma peça encaixa na ponta da mesa quando as metades que se tocam têm o mesmo valor: π/6 rad encaixa em 30°, e sen(30°) encaixa em 1/2.",
-    "Na sua vez, escolha uma peça da mão e encaixe na ponta esquerda ou direita, que ficam destacadas na mesa. A peça gira sozinha, se precisar.",
+    "Na sua vez, arraste uma peça da mão até a ponta Esquerda ou Direita, destacadas na mesa. Também dá para tocar na peça e depois na ponta.",
+    "A metade de cima da peça (com a faixa dourada) é a que encosta na ponta. Para trocar, gire a peça: toque de novo nela, use o botão Girar ou a tecla R, que funciona até no meio do arraste.",
     `Encaixe errado custa ${POINTS.error} pontos e uma das ${MAX_CHANCES} chances da vez. Sem chances, a vez passa.`,
     "Sem peça que encaixe? Compre do monte. Quando o monte acabar, passe a vez.",
     `Cada vez dura ${TURN_DURATION} segundos. Um acerto vale ${POINTS.hit} pontos, mais os segundos que sobraram.`,
     "Errou um encaixe? O jogo mostra o valor de cada metade e como calcular. No fim da partida, uma revisão reúne todos os erros.",
     `Vence quem ficar sem peças primeiro, com ${POINTS.win} pontos de bônus. Se ninguém conseguir jogar, vence quem tiver mais pontos.`,
-    "Atalhos na partida: setas ← → escolhem a peça, E encaixa na esquerda, D na direita, C compra, P passa a vez e Esc sai."
+    "Pelo teclado: as setas ← → escolhem a peça, R gira, E encaixa na esquerda, D na direita, C compra, P passa a vez e Esc sai."
   ];
   const list = $("rulesList");
   list.innerHTML = "";
