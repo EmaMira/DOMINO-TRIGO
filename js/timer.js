@@ -4,6 +4,8 @@
 const TIMER_TICK_MS = 400;
 const TIMER_WARN_SECONDS = 10;
 
+let expiredDeadline = null;   // prazo que já foi tratado (evita passar a vez duas vezes)
+
 function startLocalTimerLoop() {
   if (state.timerInterval) clearInterval(state.timerInterval);
   state.timerInterval = setInterval(tickTimer, TIMER_TICK_MS);
@@ -28,8 +30,10 @@ async function tickTimer() {
   const remainingSec = remainingSeconds(room);
   showTimer(remainingSec);
 
-  if (remainingSec === 0 && room.turn === state.mySlot) {
+  if (remainingSec === 0 && room.turn === state.mySlot && expiredDeadline !== room.turnDeadline) {
+    expiredDeadline = room.turnDeadline;
     const currentName = room.players[state.mySlot].name;
+    noteMissedMove("timeout");
     await passTurnInDb(`O tempo de ${currentName} acabou. A vez passou para o próximo.`, "warn");
   }
 }

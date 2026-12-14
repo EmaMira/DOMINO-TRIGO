@@ -62,7 +62,7 @@ const NO_NOTICE = notice("info", "");
 function matchText(placedTile, side, board) {
   const touching = side === "left" ? placedTile.rightLabel : placedTile.leftLabel;
   const end = side === "left" ? board[0].leftLabel : board[board.length - 1].rightLabel;
-  return `${touching} = ${end}`;
+  return touching === end ? touching : `${touching} = ${end}`;
 }
 
 function isMyTurnNow() {

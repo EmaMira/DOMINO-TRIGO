@@ -102,6 +102,7 @@ function listenRoom() {
 async function restartSolo() {
   $("winnerModal").classList.add("hidden");
   state.selectedTileIdx = null;
+  resetLessons();
   state.maxPlayers = 1;
   await createNewRoom(state.playerName);
 }

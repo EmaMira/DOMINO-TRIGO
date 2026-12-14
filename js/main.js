@@ -19,8 +19,10 @@ $("btnPlayRight").onclick = () => executeMove("right");
 $("btnDraw").onclick = drawFromPile;
 $("btnPassTurn").onclick = () => {
   const playerName = state.roomData.players[state.mySlot].name;
+  noteMissedMove("pass");
   passTurnInDb(`${playerName} passou a vez.`);
 };
+$("btnCloseLesson").onclick = clearCurrentLesson;
 
 $("btnPlayAgain").onclick = restartSolo;
 $("btnGoHome").onclick = () => {

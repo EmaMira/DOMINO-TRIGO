@@ -431,3 +431,125 @@
   flex-wrap: wrap;
   margin-top: 20px;
 }
+
+/* ---------- Ensino: explicação do erro e revisão ---------- */
+
+.lesson-card {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  background: var(--danger-soft);
+  border: 1.5px solid #f3c4c1;
+  text-align: left;
+  animation: pop-in 0.2s ease;
+}
+
+.lesson-card.missed { background: var(--warn-soft); border-color: #f1d29b; }
+
+.lesson-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--danger);
+  color: #fff;
+}
+
+.lesson-card.missed .lesson-icon { background: var(--warn); }
+
+.lesson-body { flex: 1; min-width: 0; }
+.lesson-body strong { display: block; font-weight: 900; margin-bottom: 4px; }
+
+.lesson-lines,
+.review-item ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-math);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.lesson-tips,
+.review-tips {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tip {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.tip .icon { color: var(--warn); margin-top: 1px; }
+
+.lesson-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lesson-close:hover { background: rgba(0, 0, 0, 0.06); }
+
+.review {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.review h3 { font-size: 1.05rem; font-weight: 900; margin-bottom: 4px; }
+.review-summary { color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+
+.review-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.review-item {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  border-left: 4px solid var(--danger);
+}
+
+.review-item.missed { background: var(--warn-soft); border-left-color: var(--warn); }
+.review-item > strong { display: block; font-weight: 900; margin-bottom: 4px; }
+.review-item ul { font-size: 0.95rem; }
+
+.review-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 800;
+}

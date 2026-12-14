@@ -11,9 +11,12 @@ async function executeMove(side) {
 
   const placedTile = fitTile(tile, side, board);
   if (!placedTile) {
+    addLesson(wrongMoveLesson(tile, side, board));
     await registerWrongMove(room, playerObj);
     return;
   }
+
+  clearCurrentLesson();
 
   const message = `${playerObj.name} encaixou ${matchText(placedTile, side, board)}`;
 

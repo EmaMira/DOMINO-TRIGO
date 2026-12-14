@@ -245,6 +245,7 @@ function fillRules() {
     `Encaixe errado custa ${POINTS.error} pontos e uma das ${MAX_CHANCES} chances da vez. Sem chances, a vez passa.`,
     "Sem peça que encaixe? Compre do monte. Quando o monte acabar, passe a vez.",
     `Cada vez dura ${TURN_DURATION} segundos. Um acerto vale ${POINTS.hit} pontos, mais os segundos que sobraram.`,
+    "Errou um encaixe? O jogo mostra o valor de cada metade e como calcular. No fim da partida, uma revisão reúne todos os erros.",
     `Vence quem ficar sem peças primeiro, com ${POINTS.win} pontos de bônus. Se ninguém conseguir jogar, vence quem tiver mais pontos.`,
     "Atalhos na partida: setas ← → escolhem a peça, E encaixa na esquerda, D na direita, C compra, P passa a vez e Esc sai."
   ];

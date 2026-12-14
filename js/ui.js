@@ -148,10 +148,75 @@ function renderWinner(winner, ranked, blocked, isSolo) {
     tbody.appendChild(tr);
   });
 
+  renderReview();
+
   $("btnPlayAgain").classList.toggle("hidden", !isSolo);
   const modal = $("winnerModal");
   if (modal.classList.contains("hidden")) {
     modal.classList.remove("hidden");
     (isSolo ? $("btnPlayAgain") : $("btnGoHome")).focus();
   }
+}
+
+/* ---------- Ensino ---------- */
+
+/* Linhas da lição (em fonte matemática) e as explicações de como calcular. */
+function lessonLinesEl(lines) {
+  const list = el("ul");
+  lines.forEach(line => list.appendChild(el("li", "", line)));
+  return list;
+}
+
+function lessonTipsEl(tips, className) {
+  const box = el("div", className);
+  tips.forEach(text => {
+    const tip = el("div", "tip");
+    tip.append(iconEl("bulb"), el("span", "", text));
+    box.appendChild(tip);
+  });
+  return box;
+}
+
+/* Cartão "por que não encaixou" acima da mão. */
+function renderLesson() {
+  const card = $("lessonCard");
+  const lesson = lessons.current;
+  card.classList.toggle("hidden", !lesson);
+  if (!lesson) return;
+
+  card.className = `lesson-card ${lesson.type}`;
+  $("lessonIcon").setAttribute("href", lesson.type === "missed" ? "#i-alert" : "#i-x");
+  $("lessonTitle").textContent = lesson.title;
+  $("lessonLines").replaceChildren(...lesson.lines.map(line => el("li", "", line)));
+  $("lessonTips").replaceChildren(...lessonTipsEl(lesson.tips, "").children);
+}
+
+/* Revisão no resultado: resumo dos acertos e cada erro com a explicação. */
+function renderReview() {
+  const me = state.roomData.players[state.mySlot] || {};
+  const hits = me.hits || 0;
+  const errors = me.errors || 0;
+  const attempts = hits + errors;
+  const missed = lessons.history.filter(l => l.type === "missed").length;
+
+  let summary = attempts
+    ? `Você fez ${hits} de ${attempts} encaixes certos (${Math.round((hits / attempts) * 100)}%).`
+    : "Você não chegou a tentar nenhum encaixe.";
+  if (missed) summary += ` Passou a vez ${missed} ${missed === 1 ? "vez" : "vezes"} tendo jogada.`;
+  $("reviewSummary").textContent = summary;
+
+  const list = $("reviewList");
+  list.innerHTML = "";
+  if (!lessons.history.length) {
+    const ok = el("li", "review-empty");
+    ok.append(iconEl("check"), "Nenhum erro e nenhuma jogada perdida. Muito bem!");
+    list.appendChild(ok);
+    return;
+  }
+
+  lessons.history.forEach(lesson => {
+    const item = el("li", `review-item ${lesson.type}`);
+    item.append(el("strong", "", lesson.title), lessonLinesEl(lesson.lines), lessonTipsEl(lesson.tips, "review-tips"));
+    list.appendChild(item);
+  });
 }
