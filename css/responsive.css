@@ -1,0 +1,7 @@
+/* Telas pequenas. */
+
+@media (max-width: 768px) {
+  .setup-grid { grid-template-columns: 1fr; gap: 24px; }
+  .board-card { padding: 24px 16px; border-radius: 26px; min-height: 400px; }
+  footer { flex-direction: column; text-align: center; }
+}

@@ -1,0 +1,287 @@
+/* Partida: placar, mesa, peças, mão e tela de vitória. */
+
+.game-hud {
+  position: absolute;
+  top: 16px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  z-index: 5;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud-pill {
+  background: #eef3fc;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid #cbd7ee;
+  color: var(--navy);
+}
+
+.hud-pill.turn {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.hud-pill.timer-warn {
+  background: var(--danger);
+  color: var(--white);
+  border-color: var(--danger);
+  animation: pulse 0.8s infinite alternate;
+}
+
+.live-ranking-bar {
+  margin: 34px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  z-index: 5;
+}
+
+.rank-chip {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rank-chip.leader {
+  background: #fef9c3;
+  border-color: #eab308;
+}
+
+@keyframes pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+
+.feedback-toast {
+  margin: 6px auto 0;
+  padding: 5px 16px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+  background: #fef2f2;
+  color: var(--danger);
+  border: 1px solid #fecaca;
+  max-width: 680px;
+  z-index: 5;
+}
+
+.table-arena {
+  position: relative;
+  width: 100%;
+  height: 330px;
+  margin-top: 12px;
+  overflow: auto;
+}
+
+.tile-board {
+  position: absolute;
+  display: flex;
+  border: 3px solid #111827;
+  border-radius: 10px;
+  background: var(--white);
+  overflow: hidden;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+  transition: all 0.25s ease;
+}
+
+.tile-board.horizontal {
+  flex-direction: row;
+  width: 132px;
+  height: 62px;
+}
+
+.tile-board.vertical {
+  flex-direction: column;
+  width: 62px;
+  height: 132px;
+}
+
+.tile-board .half {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.84rem;
+  padding: 3px;
+  text-align: center;
+  color: #111827;
+  line-height: 1.1;
+}
+
+.tile-board.horizontal .half:first-child {
+  border-right: 2.5px solid #111827;
+  background: #ffffff;
+}
+
+.tile-board.horizontal .half:last-child {
+  background: #eaf1fb;
+  color: var(--navy);
+}
+
+.tile-board.vertical .half:first-child {
+  border-bottom: 2.5px solid #111827;
+  background: #ffffff;
+}
+
+.tile-board.vertical .half:last-child {
+  background: #eaf1fb;
+  color: var(--navy);
+}
+
+.player-dock {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.action-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hand-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.tile-hand {
+  width: 62px;
+  height: 114px;
+  border: 3px solid #111827;
+  border-radius: 12px;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+}
+
+.tile-hand:hover { transform: translateY(-6px); }
+
+.tile-hand.selected {
+  transform: translateY(-10px);
+  border-color: var(--navy);
+  box-shadow: 0 0 0 4px var(--gold);
+}
+
+.tile-hand .half {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 4px;
+  text-align: center;
+  color: #111827;
+}
+
+.tile-hand .half:first-child {
+  border-bottom: 2.5px solid #111827;
+  background: #ffffff;
+}
+
+.tile-hand .half:last-child {
+  background: #eaf1fb;
+  color: var(--navy);
+}
+
+.winner-overlay {
+  position: absolute;
+  inset: 14px auto;
+  width: min(740px, 94%);
+  min-height: 430px;
+  background: var(--navy);
+  color: var(--white);
+  border-radius: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 20;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  text-align: center;
+  padding: 26px 28px;
+}
+
+.winner-overlay h2 {
+  font-size: clamp(1.4rem, 2.8vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.ranking-table {
+  width: 100%;
+  max-width: 580px;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  font-size: 0.92rem;
+}
+
+.ranking-table th {
+  background: rgba(255, 255, 255, 0.18);
+  padding: 10px 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.5px;
+}
+
+.ranking-table td {
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 700;
+}
+
+.ranking-table tr.first-place {
+  background: rgba(250, 204, 21, 0.22);
+  color: #fef08a;
+}
+
+.game-screen { width: 100%; }
+
+.btn-small.btn-pass { background: #64748b; }
+
+.btn-small.btn-replay {
+  background: #fff;
+  color: var(--navy);
+  padding: 12px 24px;
+  font-size: 0.98rem;
+}

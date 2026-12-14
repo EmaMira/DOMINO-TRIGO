@@ -1,0 +1,91 @@
+/* Telas de configuração: quantidade de jogadores, nome e convite. */
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 48px;
+  align-items: start;
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.player-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.player-option {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+  padding: 6px 14px;
+  border-radius: 10px;
+  transition: all 0.15s;
+  width: fit-content;
+}
+
+.player-option:hover { background: #eef3fc; }
+.player-option.active { background: var(--navy); color: var(--white); }
+
+.name-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.name-box {
+  background: var(--navy);
+  color: var(--white);
+  width: 100%;
+  border-radius: 18px;
+  padding: 22px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.name-box label { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; }
+
+.name-box input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: none;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--navy);
+  outline: none;
+}
+
+.invite-bar {
+  background: #eef3fc;
+  border: 2px dashed var(--navy);
+  border-radius: 14px;
+  padding: 12px 18px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.setup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.btn-enter { max-width: 260px; }
