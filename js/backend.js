@@ -43,6 +43,20 @@ function watchConnection(callback) {
   if (backend.connection) backend.connection(callback);
 }
 
+/* ---------- Salas públicas ----------
+   Ficam numa lista separada (publicas/CODIGO), com só o necessário para
+   mostrar a sala: as salas privadas continuam impossíveis de listar.
+   No modo solo não há lista. */
+
+function setListing(code, entry) {
+  return backend.setListing ? backend.setListing(code, entry) : undefined;
+}
+
+/* Tira a sala da lista quando a conexão de quem chamou cair. */
+function removeListingOnDisconnect(code) {
+  return backend.removeListingOnDisconnect ? backend.removeListingOnDisconnect(code) : undefined;
+}
+
 /* Hora do servidor. No online corrige a diferença entre os relógios dos aparelhos. */
 function serverNow() {
   return Date.now() + (backend?.clockOffset?.() || 0);

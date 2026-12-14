@@ -4,6 +4,7 @@ setupDialog();
 setupHomeMenu();
 setupPlayerCountOptions();
 setupDeckOptions();
+setupVisibilityOptions();
 setupJoinForm();
 setupKeyboard();
 fillRules();

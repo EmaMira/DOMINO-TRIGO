@@ -43,6 +43,7 @@
       <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></symbol>
       <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v8M9.5 13.5 12 16l2.5-2.5"/></symbol>
       <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
       <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/></symbol>
     </defs>
   </svg>
@@ -81,6 +82,11 @@
           <span class="menu-text"><strong>Criar sala com amigos</strong><small>De 2 a 4 jogadores, pelo link</small></span>
           <svg class="icon menu-chevron"><use href="#i-next"/></svg>
         </button>
+        <button type="button" class="menu-item" data-action="rooms">
+          <span class="menu-icon"><svg class="icon"><use href="#i-globe"/></svg></span>
+          <span class="menu-text"><strong>Salas abertas</strong><small>Entre numa sala pública esperando jogadores</small></span>
+          <svg class="icon menu-chevron"><use href="#i-next"/></svg>
+        </button>
         <button type="button" class="menu-item" data-action="join">
           <span class="menu-icon"><svg class="icon"><use href="#i-enter"/></svg></span>
           <span class="menu-text"><strong>Entrar com código</strong><small>Use o código de 5 letras da sala</small></span>
@@ -107,9 +113,29 @@
         <button type="button" class="segment" role="radio" data-count="3" aria-checked="false"><strong>3</strong><small>jogadores</small></button>
         <button type="button" class="segment" role="radio" data-count="4" aria-checked="false"><strong>4</strong><small>jogadores</small></button>
       </div>
+      <p class="screen-lead">Quem pode entrar?</p>
+      <div class="segmented segmented-text" id="visibilityList" role="radiogroup" aria-label="Quem pode entrar na sala">
+        <button type="button" class="segment" role="radio" data-public="true" aria-checked="false">
+          <strong><svg class="icon"><use href="#i-globe"/></svg> Pública</strong><small>Aparece em Salas abertas</small>
+        </button>
+        <button type="button" class="segment" role="radio" data-public="false" aria-checked="true">
+          <strong><svg class="icon"><use href="#i-lock"/></svg> Privada</strong><small>Só com o código ou o link</small>
+        </button>
+      </div>
       <button type="button" id="btnCreateRoom" class="btn btn-primary btn-wide">
         <svg class="icon"><use href="#i-plus"/></svg> Criar sala
       </button>
+    </section>
+
+    <!-- Salas públicas -->
+    <section id="screenRooms" class="screen menu-card hidden">
+      <div class="screen-head">
+        <button type="button" class="btn-back" data-back aria-label="Voltar"><svg class="icon"><use href="#i-back"/></svg></button>
+        <h2>Salas abertas</h2>
+      </div>
+      <p class="screen-lead">Salas públicas esperando jogadores. A lista se atualiza sozinha.</p>
+      <p id="roomListStatus" class="room-list-status" role="status">Procurando salas...</p>
+      <nav id="roomList" class="menu-list" aria-label="Salas abertas"></nav>
     </section>
 
     <!-- Entrar com código -->

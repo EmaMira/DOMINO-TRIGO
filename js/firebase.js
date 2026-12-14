@@ -107,5 +107,22 @@ const firebaseBackend = {
 
   clockOffset() {
     return firebaseClockOffset;
+  },
+
+  async setListing(code, entry) {
+    const fb = await loadFirebase();
+    await fb.set(fb.ref(fb.db, `publicas/${code}`), entry);
+  },
+
+  async removeListingOnDisconnect(code) {
+    const fb = await loadFirebase();
+    await fb.onDisconnect(fb.ref(fb.db, `publicas/${code}`)).remove();
+  },
+
+  /* Chama callback(lista) a cada mudança, ou callback(null) se não der para ler.
+     Retorna a função que para de escutar. */
+  async watchListings(callback) {
+    const fb = await loadFirebase();
+    return fb.onValue(fb.ref(fb.db, "publicas"), snap => callback(snap.val() || {}), () => callback(null));
   }
 };

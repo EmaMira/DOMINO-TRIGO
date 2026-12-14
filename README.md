@@ -54,7 +54,11 @@ O link direto já abre com o assunto marcado, o que ajuda a mandar uma atividade
 ## Modos de jogo
 
 - **Contra o computador:** 1 jogador contra o bot, sem internet.
-- **Com amigos:** de 2 a 4 jogadores, cada um no seu aparelho. Quem cria a sala recebe um código de 5 letras e um link de convite. Os outros entram pelo link ou pelo código.
+- **Com amigos:** de 2 a 4 jogadores, cada um no seu aparelho. Quem cria a sala recebe um código de 5 letras e um link de convite, e escolhe se a sala é:
+  - **Pública:** aparece em "Salas abertas", no menu inicial, para qualquer pessoa entrar;
+  - **Privada:** só entra quem recebe o código ou o link. É a opção que vem marcada.
+
+"Salas abertas" mostra, em tempo real, as salas públicas que ainda têm lugar, com o nome de quem criou, o assunto e quantos jogadores já entraram. A sala sai da lista quando enche, quando quem a criou fecha a página ou depois de 30 minutos esperando.
 
 No modo com amigos:
 - quem recarrega a página volta ao próprio lugar na sala;
@@ -71,7 +75,7 @@ Para ligar:
 2. Em **Build > Realtime Database**, crie um banco.
 3. Em **Configurações do projeto > Seus apps**, adicione um app da Web e copie o objeto `firebaseConfig`.
 4. Cole os valores em `js/config.js`, no lugar de `SUA_API_KEY`, `SEU_SENDER_ID` e `SEU_APP_ID`, e confira o `databaseURL`.
-5. Em **Realtime Database > Regras**, use regras que liberem só as salas:
+5. Em **Realtime Database > Regras**, use regras que liberem só as salas e a lista de salas públicas:
 
 ```json
 {
@@ -84,10 +88,25 @@ Para ligar:
         ".write": true,
         ".validate": "$sala.matches(/^[A-Z0-9]{5}$/)"
       }
+    },
+    "publicas": {
+      ".read": true,
+      "$sala": {
+        ".write": true,
+        ".validate": "$sala.matches(/^[A-Z0-9]{5}$/) && newData.hasChildren(['host', 'deck', 'maxPlayers', 'joined', 'createdAt'])",
+        "host": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "deck": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "maxPlayers": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 4" },
+        "joined": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "$outro": { ".validate": false }
+      }
     }
   }
 }
 ```
+
+Cada sala fica em `salas/CODIGO`, que dá para ler sabendo o código, mas não dá para listar. As salas públicas ganham também uma entrada em `publicas/CODIGO`, só com nome de quem criou, assunto e número de jogadores. É essa lista que aparece em "Salas abertas", então as salas privadas nunca aparecem.
 
 O jogo não tem login, então qualquer pessoa com o código de uma sala pode ler e escrever nela. Para uma turma isso basta, mas não guarde dados pessoais no banco.
 

@@ -57,9 +57,11 @@ async function createNewRoom(playerName) {
   }
 
   state.mySlot = 0;
-  await createRoom({
+  const room = {
     maxPlayers: totalSeats,
     isSolo,
+    isPublic: !isSolo && state.isPublic,
+    createdAt: serverNow(),
     deckId: isDeckId(state.deckId) ? state.deckId : DEFAULT_DECK,
     board: [startTile],
     pile,
@@ -68,7 +70,27 @@ async function createNewRoom(playerName) {
     ...freshTurn(),
     ...NO_NOTICE,
     winner: null
-  });
+  };
+  await createRoom(room);
+  await syncListing(room);
+}
+
+/* Mantém a sala na lista de "Salas abertas" enquanto ela for pública e
+   tiver lugar; tira quando enche ou acaba. Quem criou a sala também deixa
+   combinado com o servidor tirar a sala da lista se a conexão cair. */
+async function syncListing(room) {
+  if (!room || !room.isPublic) return;
+  const joined = room.players.filter(p => p.joined).length;
+  const open = joined < room.maxPlayers && !room.winner;
+  const entry = open
+    ? { host: room.players[0].name, deck: room.deckId || DEFAULT_DECK, maxPlayers: room.maxPlayers, joined, createdAt: room.createdAt || serverNow() }
+    : null;
+  try {
+    await setListing(state.roomId, entry);
+    if (open && state.mySlot === 0) await removeListingOnDisconnect(state.roomId);
+  } catch (error) {
+    console.warn("Não foi possível atualizar a lista de salas abertas.", error);
+  }
 }
 
 /* Ocupa um lugar na sala. Quem já tinha lugar (recarregou a página)
@@ -106,7 +128,9 @@ async function joinExistingRoom(playerName) {
 
   state.mySlot = room.players.findIndex(p => p.joined && p.id === id);
   if (outcome === "back") state.playerName = room.players[state.mySlot].name;
-  return state.mySlot !== -1;
+  if (state.mySlot === -1) return false;
+  await syncListing(room);
+  return true;
 }
 
 /* Passa a escutar a sala: redesenha a tela e aciona o bot quando é a vez dele. */

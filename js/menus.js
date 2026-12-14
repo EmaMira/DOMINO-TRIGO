@@ -1,7 +1,7 @@
 /* Menus e navegação entre telas: menu inicial, criar sala, entrar com
    código, nome, como jogar e partida. */
 
-const MENU_SCREENS = ["screenHome", "screenFriends", "screenJoin", "screenName", "screenRules"];
+const MENU_SCREENS = ["screenHome", "screenFriends", "screenRooms", "screenJoin", "screenName", "screenRules"];
 const ALL_SCREENS = [...MENU_SCREENS, "screenGame"];
 
 let currentScreen = "screenHome";
@@ -10,6 +10,7 @@ const screenHistory = [];   // telas anteriores (e o botão que levou adiante), 
 /* ---------- Troca de telas ---------- */
 
 function showScreen(id, focusTarget = null) {
+  if (id !== "screenRooms") stopWatchingRooms();
   currentScreen = id;
   ALL_SCREENS.forEach(screen => $(screen).classList.toggle("hidden", screen !== id));
   $("btnLeave").classList.toggle("hidden", id !== "screenGame");
@@ -51,6 +52,7 @@ function setupHomeMenu() {
   const actions = {
     solo: chooseSolo,
     friends: () => goTo("screenFriends"),
+    rooms: openRoomsScreen,
     join: () => goTo("screenJoin"),
     rules: () => goTo("screenRules")
   };
@@ -120,6 +122,102 @@ function setupRadioGroup(options, onSelect) {
     };
   });
   return select;
+}
+
+/* Sala pública (aparece em "Salas abertas") ou privada (só com código ou link).
+   Começa em privada; o jogo lembra a última escolha. */
+function setupVisibilityOptions() {
+  const options = [...document.querySelectorAll("#visibilityList .segment")];
+  const select = setupRadioGroup(options, option => {
+    state.isPublic = option.dataset.public === "true";
+    storage.set("visibilidade", state.isPublic ? "publica" : "privada");
+  });
+  const saved = storage.get("visibilidade") === "publica" ? "true" : "false";
+  select(options.find(o => o.dataset.public === saved));
+}
+
+/* ---------- Salas abertas (públicas) ---------- */
+
+const ROOM_LIST_MAX_AGE_MS = 30 * 60 * 1000;   // salas esperando há mais tempo que isso somem da lista
+
+let stopRoomWatch = null;
+let roomWatchToken = 0;   // descarta uma escuta que terminou de abrir depois de sair da tela
+
+function openRoomsScreen() {
+  if (!isFirebaseConfigured()) {
+    showMultiplayerOff();
+    return;
+  }
+  goTo("screenRooms");
+  $("roomList").replaceChildren();
+  $("roomListStatus").textContent = "Procurando salas...";
+
+  const token = ++roomWatchToken;
+  firebaseBackend.watchListings(listings => {
+    if (token === roomWatchToken) renderRoomList(listings);
+  }).then(stop => {
+    if (token === roomWatchToken) stopRoomWatch = stop;
+    else stop();
+  }).catch(() => {
+    if (token === roomWatchToken) renderRoomList(null);
+  });
+}
+
+function stopWatchingRooms() {
+  roomWatchToken++;
+  if (stopRoomWatch) stopRoomWatch();
+  stopRoomWatch = null;
+}
+
+function renderRoomList(listings) {
+  const list = $("roomList");
+  const status = $("roomListStatus");
+  if (listings === null) {
+    list.replaceChildren();
+    status.textContent = "Não foi possível carregar as salas. Verifique a internet e tente de novo.";
+    return;
+  }
+
+  const now = serverNow();
+  const open = Object.entries(listings)
+    .filter(([code, room]) => /^[A-Z0-9]{5}$/.test(code) && room.joined < room.maxPlayers && now - room.createdAt < ROOM_LIST_MAX_AGE_MS)
+    .sort((a, b) => b[1].createdAt - a[1].createdAt);
+
+  // Mantém o foco na mesma sala quando a lista se atualiza.
+  const focusedCode = list.contains(document.activeElement) ? document.activeElement.dataset.code : null;
+
+  status.textContent = open.length ? "" : "Nenhuma sala aberta agora. Crie uma em \"Criar sala com amigos\" e marque Pública.";
+  list.replaceChildren(...open.map(([code, room]) => roomListItem(code, room)));
+
+  const again = focusedCode && list.querySelector(`[data-code="${focusedCode}"]`);
+  if (again) again.focus({ preventScroll: true });
+}
+
+function roomListItem(code, room) {
+  const item = el("button", "menu-item");
+  item.type = "button";
+  item.dataset.code = code;
+
+  const icon = el("span", "menu-icon");
+  icon.appendChild(iconEl("users"));
+
+  const text = el("span", "menu-text");
+  const details = el("small", "", `${getDeck(room.deck).name} · ${room.joined}/${room.maxPlayers} jogadores · código `);
+  details.appendChild(el("span", "room-code", code));
+  text.append(el("strong", "", `Sala de ${room.host}`), details);
+
+  item.append(icon, text, iconEl("next", "menu-chevron"));
+  item.setAttribute("aria-label", `Entrar na sala de ${room.host}: ${getDeck(room.deck).name}, ${room.joined} de ${room.maxPlayers} jogadores`);
+  item.onclick = () => joinPublicRoom(code, room.host);
+  return item;
+}
+
+function joinPublicRoom(code, host) {
+  useBackend(firebaseBackend);
+  state.isHost = false;
+  state.roomId = code;
+  window.history.replaceState({}, "", `?sala=${code}`);
+  openNameScreen(`Entrar na sala de ${host}`);
 }
 
 function setupPlayerCountOptions() {
@@ -282,6 +380,7 @@ async function onEnterGame(event) {
 
 function fillRules() {
   const rules = [
+    "Para jogar com amigos, crie uma sala e escolha se ela é pública, aparecendo em Salas abertas para qualquer um entrar, ou privada, só para quem recebe o código ou o link.",
     "Escolha o assunto ao começar: Graus e radianos, Valores notáveis, Identidades ou o baralho Completo, que mistura tudo. Quem entra numa sala joga com o assunto que o dono escolheu.",
     "Cada peça tem duas metades. Uma peça encaixa na ponta da mesa quando as metades que se tocam têm o mesmo valor: π/6 rad encaixa em 30°, e sen(30°) encaixa em 1/2.",
     "Na sua vez, arraste uma peça da mão até a ponta Esquerda ou Direita, destacadas na mesa. Também dá para tocar na peça e depois na ponta.",

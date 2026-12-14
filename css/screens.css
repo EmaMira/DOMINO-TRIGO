@@ -219,6 +219,17 @@
 
 .deck-option[aria-checked="true"] small { color: var(--sky); }
 
+/* Seletor com texto (sala pública ou privada) */
+.segmented-text { grid-template-columns: repeat(2, 1fr); }
+.segmented-text .segment { padding: 12px 10px; }
+.segmented-text .segment strong { display: inline-flex; align-items: center; gap: 6px; font-size: 1.05rem; }
+.segmented-text .segment small { text-align: center; }
+
+/* Lista de salas públicas */
+.room-list-status { color: var(--muted); font-weight: 700; text-align: center; padding: 18px 8px; }
+.room-list-status:empty { display: none; }
+.room-code { font-family: ui-monospace, monospace; letter-spacing: 1px; }
+
 .field-group { display: flex; flex-direction: column; gap: 10px; }
 .field-group label { font-weight: 800; color: var(--navy); }
 .field-group .btn { margin-top: 6px; }
