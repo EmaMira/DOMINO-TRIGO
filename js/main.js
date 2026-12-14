@@ -26,6 +26,7 @@ $("btnPassTurn").onclick = () => {
   passTurnInDb(`${playerName} passou a vez.`);
 };
 $("btnCloseLesson").onclick = clearCurrentLesson;
+$("btnLessonMore").onclick = toggleLessonDetails;
 
 $("btnPlayAgain").onclick = restartSolo;
 $("btnGoHome").onclick = () => {

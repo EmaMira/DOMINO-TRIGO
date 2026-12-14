@@ -175,11 +175,24 @@ function tileHalf(text, tag = "div") {
 /* Diminui a letra das metades que ainda não cabem na peça. */
 const MIN_LABEL_PX = 9;
 
+const LABEL_MARGIN_PX = 2;   // folga entre o texto e a borda da metade
+
 function fitLabels(container) {
   container.querySelectorAll(".half").forEach(half => {
+    const label = half.querySelector(".half-label");
+    if (!label) return;
     half.style.fontSize = "";
-    let size = parseFloat(getComputedStyle(half).fontSize);
-    const overflows = () => half.scrollWidth > half.clientWidth + 1 || half.scrollHeight > half.clientHeight + 1;
+    const style = getComputedStyle(half);
+    const innerWidth = half.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - LABEL_MARGIN_PX;
+    const innerHeight = half.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    let size = parseFloat(style.fontSize);
+    // Mede as linhas do texto em si (a caixa do span ocupa a largura toda quando quebra).
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const overflows = () => {
+      const text = range.getBoundingClientRect();
+      return label.scrollWidth > label.clientWidth || text.width > innerWidth || text.height > innerHeight;
+    };
     while (overflows() && size > MIN_LABEL_PX) {
       size -= 0.5;
       half.style.fontSize = `${size}px`;

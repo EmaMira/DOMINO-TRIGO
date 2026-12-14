@@ -32,7 +32,7 @@ async function executeMove(side) {
   const newScore = (playerObj.score || 0) + earnedPoints;
   const players = playersWith(room.players, slot, { hand: myHand, score: newScore });
 
-  await updateRoom({
+  await updateTurn(room, {
     board,
     [`players/${slot}/hand`]: myHand,
     [`players/${slot}/score`]: newScore,
@@ -57,14 +57,14 @@ async function registerWrongMove(room, playerObj) {
 
   if (newChances <= 0) {
     state.selectedTileIdx = null;
-    await updateRoom({
+    await updateTurn(room, {
       ...baseUpdates,
       turn: nextTurnOf(room),
       ...freshTurn(),
       ...notice("error", `${playerName} errou ${MAX_CHANCES} vezes. A vez passou para o próximo.`)
     });
   } else {
-    await updateRoom({
+    await updateTurn(room, {
       ...baseUpdates,
       chancesLeft: newChances,
       ...notice("error", `Encaixe errado de ${playerName}: -${POINTS.error} pontos. ${newChances === 1 ? "Resta 1 chance" : `Restam ${newChances} chances`}.`)
@@ -83,7 +83,7 @@ async function drawFromPile() {
   const hand = [...(playerObj.hand || []), pile.pop()];
   const players = playersWith(room.players, slot, { hand });
 
-  await updateRoom({
+  await updateTurn(room, {
     pile,
     [`players/${slot}/hand`]: hand,
     ...notice("info", `${playerObj.name} comprou uma peça do monte.`),

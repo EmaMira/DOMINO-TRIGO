@@ -1,5 +1,5 @@
 /* Escolhe onde a sala fica guardada: localBackend (solo) ou
-   firebaseBackend (online). O resto do jogo usa só estas quatro funções. */
+   firebaseBackend (online). O resto do jogo usa só as funções abaixo. */
 
 let backend = null;
 
@@ -24,4 +24,54 @@ function updateRoom(updates) {
 /* Chama callback(sala) a cada mudança na sala. */
 function watchRoom(callback) {
   return backend.watch(callback);
+}
+
+/* Muda a sala de forma atômica: change(sala) recebe a versão mais nova
+   e devolve a sala alterada, ou undefined para desistir.
+   Retorna { committed, room }. */
+function transactRoom(change) {
+  return backend.transact(change);
+}
+
+/* Avisa que este jogador está na sala (e, no online, marca quando ele sai). */
+function joinPresence(slot) {
+  return backend.presence ? backend.presence(slot) : undefined;
+}
+
+/* Chama callback(true/false) quando a conexão com o servidor cai ou volta. */
+function watchConnection(callback) {
+  if (backend.connection) backend.connection(callback);
+}
+
+/* Hora do servidor. No online corrige a diferença entre os relógios dos aparelhos. */
+function serverNow() {
+  return Date.now() + (backend?.clockOffset?.() || 0);
+}
+
+/* Aplica atualizações com caminhos ("players/0/hand") numa cópia da sala. */
+function applyPathUpdates(room, updates) {
+  for (const [path, value] of Object.entries(updates)) {
+    const keys = path.split("/");
+    const last = keys.pop();
+    let target = room;
+    for (const key of keys) {
+      if (target[key] === undefined || target[key] === null) target[key] = {};
+      target = target[key];
+    }
+    target[last] = value === undefined ? null : JSON.parse(JSON.stringify(value));
+  }
+  return room;
+}
+
+/* Grava uma jogada só se a sala não mudou desde que o jogador a viu.
+   Cada jogada aumenta o contador rev; se outra escrita chegou antes
+   (dois cliques rápidos, o tempo acabando ao mesmo tempo), esta é descartada.
+   Retorna true se gravou. */
+async function updateTurn(seenRoom, updates) {
+  const seenRev = seenRoom.rev || 0;
+  const { committed } = await transactRoom(room => {
+    if (!room || (room.rev || 0) !== seenRev || room.winner) return undefined;
+    return applyPathUpdates(room, { ...updates, rev: seenRev + 1 });
+  });
+  return committed;
 }

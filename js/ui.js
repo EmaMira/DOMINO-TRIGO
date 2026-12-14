@@ -55,11 +55,16 @@ function renderLiveRanking(ranked, turnSlot) {
   const bar = $("liveRankingBar");
   bar.innerHTML = "";
   ranked.forEach((p, pos) => {
-    const chip = el("div", "rank-chip" + (p.slot === turnSlot ? " current" : ""));
+    const offline = p.online === false;
+    const chip = el("div", "rank-chip" + (p.slot === turnSlot ? " current" : "") + (offline ? " offline" : ""));
     const meta = el("span", "rank-meta", `${p.score} pts ·`);
     meta.append(iconEl("domino"), String(p.remaining));
     meta.title = `${p.remaining} peça(s) na mão`;
     chip.append(rankBadge(pos), el("span", "rank-name", p.name), meta);
+    if (offline) {
+      chip.appendChild(el("span", "rank-off", "sem conexão"));
+      chip.title = `${p.name} está sem conexão. Quando chegar a vez de ${p.name}, ela passa sozinha.`;
+    }
     bar.appendChild(chip);
   });
 }
@@ -204,17 +209,36 @@ function lessonTipsEl(tips, className) {
 }
 
 /* Cartão "por que não encaixou" acima da mão. */
+/* No celular o cartão começa resumido (título e a linha principal);
+   "Ver como calcular" abre o resto. Guarda qual lição foi aberta para
+   ela não fechar sozinha quando a sala muda. */
+let expandedLesson = null;
+
 function renderLesson() {
   const card = $("lessonCard");
   const lesson = lessons.current;
   card.classList.toggle("hidden", !lesson);
   if (!lesson) return;
 
-  card.className = `lesson-card ${lesson.type}`;
+  const expanded = expandedLesson === lesson;
+  card.className = `lesson-card ${lesson.type}${expanded ? " expanded" : ""}`;
   $("lessonIcon").setAttribute("href", lesson.type === "missed" ? "#i-alert" : "#i-x");
   $("lessonTitle").textContent = lesson.title;
-  $("lessonLines").replaceChildren(...lesson.lines.map(line => el("li", "", line)));
+
+  // Linha principal: o que fazer (jogada perdida) ou por que não encaixou (erro).
+  const keyIdx = lesson.type === "missed" ? 0 : lesson.lines.length - 1;
+  $("lessonLines").replaceChildren(...lesson.lines.map((line, i) => el("li", i === keyIdx ? "key" : "", line)));
   $("lessonTips").replaceChildren(...lessonTipsEl(lesson.tips, "").children);
+
+  const more = $("btnLessonMore");
+  more.classList.toggle("hidden", lesson.lines.length <= 1 && !lesson.tips.length);
+  more.textContent = expanded ? "Mostrar menos" : "Ver como calcular";
+  more.setAttribute("aria-expanded", String(expanded));
+}
+
+function toggleLessonDetails() {
+  expandedLesson = expandedLesson === lessons.current ? null : lessons.current;
+  renderLesson();
 }
 
 /* Revisão no resultado: resumo dos acertos e cada erro com a explicação. */

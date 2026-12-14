@@ -26,14 +26,16 @@ const localBackend = {
   },
 
   async update(updates) {
-    for (const [path, value] of Object.entries(updates)) {
-      const keys = path.split("/");
-      const last = keys.pop();
-      let target = localRoom;
-      for (const key of keys) target = target[key];
-      target[last] = value === undefined ? null : cloneRoom(value);
-    }
+    applyPathUpdates(localRoom, updates);
     notifyLocalWatchers();
+  },
+
+  async transact(change) {
+    const next = change(cloneRoom(localRoom));
+    if (next === undefined) return { committed: false, room: cloneRoom(localRoom) };
+    localRoom = cloneRoom(next);
+    notifyLocalWatchers();
+    return { committed: true, room: cloneRoom(localRoom) };
   },
 
   async watch(callback) {

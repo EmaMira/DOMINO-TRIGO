@@ -179,6 +179,10 @@
 
     <!-- Partida -->
     <section id="screenGame" class="screen game-screen hidden">
+      <div id="connectionBanner" class="connection-banner hidden" role="status">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <span>Sem conexão. Tentando reconectar... Suas jogadas são enviadas quando a internet voltar.</span>
+      </div>
       <div class="game-hud">
         <div class="hud-group">
           <span class="hud-pill" title="Sala"><svg class="icon"><use href="#i-hash"/></svg><span id="hudRoom">-----</span></span>
@@ -222,6 +226,7 @@
             <strong id="lessonTitle"></strong>
             <ul id="lessonLines" class="lesson-lines"></ul>
             <div id="lessonTips" class="lesson-tips"></div>
+            <button type="button" id="btnLessonMore" class="lesson-more" aria-expanded="false" aria-controls="lessonLines lessonTips">Ver como calcular</button>
           </div>
           <button type="button" id="btnCloseLesson" class="lesson-close" aria-label="Fechar explicação">
             <svg class="icon"><use href="#i-x"/></svg>

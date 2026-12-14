@@ -59,7 +59,7 @@ async function playBotTurn() {
   const newScore = (botObj.score || 0) + scored;
   const players = playersWith(room.players, BOT_SLOT, { hand: botHand, score: newScore });
 
-  await updateRoom({
+  await updateTurn(room, {
     board,
     pile,
     [`players/${BOT_SLOT}/hand`]: botHand,

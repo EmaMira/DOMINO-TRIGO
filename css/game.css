@@ -129,6 +129,23 @@
   color: var(--ink);
 }
 
+.rank-chip.offline { opacity: 0.6; border-style: dashed; }
+.rank-chip .rank-off { color: var(--danger); font-size: 0.75rem; font-weight: 800; }
+
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 800;
+}
+
+.connection-banner .icon { flex-shrink: 0; }
+
 .rank-chip.current { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(62, 61, 104, 0.15); }
 .rank-chip .rank-name { font-weight: 900; }
 .rank-chip .rank-meta { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
@@ -592,6 +609,21 @@ body.has-selection .end-tag { cursor: pointer; }
 }
 
 .lesson-close:hover { background: rgba(0, 0, 0, 0.06); }
+
+/* Botão de abrir os detalhes: só aparece no celular (veja responsive.css) */
+.lesson-more {
+  display: none;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 .review {
   margin-top: 18px;

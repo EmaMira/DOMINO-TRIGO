@@ -274,6 +274,8 @@ async function onEnterGame(event) {
   showScreen("screenGame");
   startLocalTimerLoop();
   listenRoom();
+  joinPresence(state.mySlot);
+  watchConnection(connected => $("connectionBanner").classList.toggle("hidden", connected));
 }
 
 /* ---------- Como jogar ---------- */

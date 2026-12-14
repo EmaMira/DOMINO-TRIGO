@@ -5,14 +5,18 @@
 async function enterRoom(playerName) {
   const existing = await readRoom();
   if (!existing && !state.isHost) {
-    showDialog({ title: "Sala não encontrada", text: `Não existe sala com o código ${state.roomId}. Confira o código e tente de novo.`, kind: "warn" });
+    showRoomNotFound();
     return false;
   }
   if (!existing) {
     await createNewRoom(playerName);
     return true;
   }
-  return joinExistingRoom(existing, playerName);
+  return joinExistingRoom(playerName);
+}
+
+function showRoomNotFound() {
+  showDialog({ title: "Sala não encontrada", text: `Não existe sala com o código ${state.roomId}. Confira o código e tente de novo.`, kind: "warn" });
 }
 
 /* Embaralhamento de Fisher-Yates: toda ordem tem a mesma chance. */
@@ -44,6 +48,7 @@ async function createNewRoom(playerName) {
     players.push({
       name: i === 0 ? playerName : (isSolo ? "Computador" : ""),
       joined: i === 0 || isSolo,
+      id: i === 0 ? myPlayerId() : "",
       hand: shuffled.slice(i * perPlayer, (i + 1) * perPlayer),
       score: 0,
       hits: 0,
@@ -66,25 +71,42 @@ async function createNewRoom(playerName) {
   });
 }
 
-async function joinExistingRoom(room, playerName) {
-  const freeIndex = room.players.findIndex(p => !p.joined);
-  if (freeIndex === -1) {
-    showDialog({ title: "Sala cheia", text: `A sala ${state.roomId} já está com todos os jogadores.`, kind: "warn" });
+/* Ocupa um lugar na sala. Quem já tinha lugar (recarregou a página)
+   volta para ele; os outros pegam o primeiro lugar livre. É uma
+   transação: dois jogadores entrando juntos nunca pegam o mesmo lugar. */
+async function joinExistingRoom(playerName) {
+  const id = myPlayerId();
+  let outcome = "full";
+
+  const { committed, room } = await transactRoom(current => {
+    if (!current) { outcome = "missing"; return undefined; }
+    const players = current.players;
+
+    const mine = players.findIndex(p => p.joined && p.id === id);
+    if (mine !== -1) {
+      outcome = "back";
+      return current;   // nada muda: o jogador só volta ao lugar dele
+    }
+
+    const free = players.findIndex(p => !p.joined);
+    if (free === -1) { outcome = "full"; return undefined; }
+
+    outcome = "joined";
+    players[free] = { ...players[free], name: playerName, joined: true, id };
+    // O cronômetro só começa quando o último jogador entra.
+    if (players.every(p => p.joined)) Object.assign(current, freshTurn());
+    return current;
+  });
+
+  if (!committed || !room) {
+    if (outcome === "missing" || !room) showRoomNotFound();
+    else showDialog({ title: "Sala cheia", text: `A sala ${state.roomId} já está com todos os jogadores.`, kind: "warn" });
     return false;
   }
 
-  state.mySlot = freeIndex;
-  const updates = {
-    [`players/${freeIndex}/name`]: playerName,
-    [`players/${freeIndex}/joined`]: true
-  };
-
-  // O cronômetro só começa quando o último jogador entra.
-  const willBeFull = room.players.filter((p, idx) => p.joined || idx === freeIndex).length === room.maxPlayers;
-  if (willBeFull) Object.assign(updates, freshTurn());
-
-  await updateRoom(updates);
-  return true;
+  state.mySlot = room.players.findIndex(p => p.joined && p.id === id);
+  if (outcome === "back") state.playerName = room.players[state.mySlot].name;
+  return state.mySlot !== -1;
 }
 
 /* Passa a escutar a sala: redesenha a tela e aciona o bot quando é a vez dele. */

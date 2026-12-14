@@ -40,6 +40,19 @@
   .tile-board .half.long, .tile-hand .half.long { font-size: 0.7rem; }
   .tile-board .half.xlong, .tile-hand .half.xlong { font-size: 0.62rem; }
 
+  /* Cartão de explicação resumido: título, linha principal e "Ver como calcular" */
+  .lesson-card { gap: 8px; padding: 8px 6px 8px 10px; border-radius: 14px; }
+  .lesson-icon { width: 26px; height: 26px; border-radius: 8px; }
+  .lesson-icon .icon { width: 15px; height: 15px; }
+  .lesson-body strong { font-size: 0.92rem; margin-bottom: 2px; }
+  .lesson-lines { font-size: 0.88rem; }
+  .tip { font-size: 0.8rem; padding: 5px 8px; }
+  .lesson-close { width: 28px; height: 28px; }
+  .lesson-more:not(.hidden) { display: inline-block; }
+  .lesson-card:not(.expanded) .lesson-lines li:not(.key),
+  .lesson-card:not(.expanded) .lesson-tips { display: none; }
+  .lesson-card.expanded .lesson-body { max-height: 40vh; overflow-y: auto; }
+
   .result-card { padding: 22px 14px 18px; border-radius: 22px; }
   .ranking-table { font-size: 0.85rem; }
   .ranking-table th, .ranking-table td { padding: 8px 6px; }

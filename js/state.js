@@ -13,6 +13,17 @@ const state = {
   timerInterval: null
 };
 
+/* Identificação deste navegador, guardada para o jogador voltar ao
+   mesmo lugar da sala se recarregar a página. */
+function myPlayerId() {
+  let id = storage.get("jogador");
+  if (!id) {
+    id = Math.random().toString(36).slice(2, 12);
+    storage.set("jogador", id);
+  }
+  return id;
+}
+
 /* Atalho para document.getElementById. */
 function $(id) {
   return document.getElementById(id);

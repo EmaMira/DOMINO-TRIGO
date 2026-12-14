@@ -108,18 +108,20 @@ function nextTurnOf(room) {
 function freshTurn() {
   return {
     chancesLeft: MAX_CHANCES,
-    turnDeadline: Date.now() + TURN_DURATION * 1000
+    turnDeadline: serverNow() + TURN_DURATION * 1000
   };
 }
 
 function remainingSeconds(room) {
-  return Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000));
+  return Math.max(0, Math.ceil((room.turnDeadline - serverNow()) / 1000));
 }
 
-async function passTurnInDb(message, kind = "info") {
+/* Passa a vez de quem está jogando agora. room é a sala como este
+   aparelho a viu; se ela mudou nesse meio tempo, nada é gravado. */
+async function passTurnInDb(message, kind = "info", room = state.roomData) {
   state.selectedTileIdx = null;
-  await updateRoom({
-    turn: nextTurnOf(state.roomData),
+  return updateTurn(room, {
+    turn: nextTurnOf(room),
     ...freshTurn(),
     ...notice(kind, message)
   });
